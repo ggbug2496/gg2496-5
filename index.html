@@ -1,0 +1,3412 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="2026行動表" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#FFFDF7" />
+  <title>2026（民國115年）小朋友每日行動勾選系統｜iPad 直接使用版</title>
+
+  <style>
+    /* ==========================================================================
+       1. iPad 專屬觸控與純離線系統字體設定（零外部網路依賴）
+       ========================================================================== */
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+
+      --bg-cream: #FFF9EC;
+      --bg-dot: #FDE68A;
+      --surface: #FFFFFF;
+      --text-main: #1E293B;
+      --text-muted: #64748B;
+      --border-amber: #FDE68A;
+      --amber-400: #FBBF24;
+      --amber-500: #F59E0B;
+      --emerald-500: #10B981;
+      --emerald-600: #059669;
+      --sky-500: #0EA5E9;
+      --rose-500: #F43F5E;
+      --indigo-600: #4F46E5;
+      --purple-500: #A855F7;
+
+      --font-sans: "PingFang TC", "Hiragino Sans GB", "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg-cream);
+      background-image: radial-gradient(var(--bg-dot) 1.4px, transparent 1.4px);
+      background-size: 26px 26px;
+      color: var(--text-main);
+      min-height: 100vh;
+      overscroll-behavior-y: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      padding-top: var(--sat);
+      padding-left: var(--sal);
+      padding-right: var(--sar);
+      padding-bottom: calc(96px + var(--sab));
+    }
+
+    /* 關鍵：所有輸入框與下拉選單字體 >= 16px，防止 iPadOS Safari 自動放大畫面 */
+    input[type="text"], input[type="date"], select {
+      -webkit-user-select: text;
+      user-select: text;
+      font-family: inherit;
+      font-size: 16px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ==========================================================================
+       2. 容器與響應式佈局（iPad 直向 768px+ 與橫向 1024px+ 最佳化）
+       ========================================================================== */
+    .app-container {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+
+    @media (min-width: 900px) {
+      .app-container {
+        max-width: 1340px;
+        padding-left: 24px;
+        padding-right: 24px;
+      }
+      body {
+        padding-bottom: calc(90px + var(--sab));
+      }
+    }
+
+    /* ==========================================================================
+       3. 頂部導覽列與小朋友切換器
+       ========================================================================== */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 2px solid var(--border-amber);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      padding-top: max(10px, var(--sat));
+      padding-bottom: 10px;
+    }
+
+    .header-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #FBBF24, #FB923C);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 23px;
+      box-shadow: 0 2px 6px rgba(245, 158, 11, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 900;
+      color: #1E293B;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (min-width: 768px) {
+      .brand-title {
+        font-size: 20px;
+      }
+    }
+
+    .brand-sub {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 2px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: #047857;
+      background: #ECFDF5;
+      border: 1px solid #A7F3D0;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 800;
+    }
+
+    .status-pill.preview-mode {
+      color: #92400E;
+      background: #FEF3C7;
+      border-color: #FCD34D;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10B981;
+      display: inline-block;
+    }
+
+    .status-pill.preview-mode .status-dot {
+      background: #F59E0B;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .top-action-btn {
+      min-height: 44px;
+      padding: 6px 13px;
+      border-radius: 14px;
+      background: #EEF2FF;
+      border: 1.5px solid #C7D2FE;
+      color: #4338CA;
+      font-size: 13px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.14s ease, background-color 0.15s ease;
+    }
+
+    .top-action-btn:active {
+      transform: scale(0.96);
+      background: #E0E7FF;
+    }
+
+    .header-bottom-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kid-tabs-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .kid-tabs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 0;
+      scrollbar-width: none;
+    }
+
+    .kid-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .kid-tab-btn {
+      min-height: 44px;
+      padding: 6px 15px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 900;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #F1F5F9;
+      color: #475569;
+      transition: all 0.15s ease;
+    }
+
+    .kid-tab-btn.active {
+      background: #FBBF24;
+      color: #0F172A;
+      box-shadow: 0 2px 6px rgba(245, 158, 11, 0.25);
+      outline: 2px solid rgba(245, 158, 11, 0.45);
+    }
+
+    .edit-names-btn {
+      min-height: 42px;
+      padding: 5px 11px;
+      border-radius: 13px;
+      background: #FFFBEB;
+      border: 1.5px solid #FCD34D;
+      color: #92400E;
+      font-size: 12.5px;
+      font-weight: 900;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .edit-names-btn:active {
+      background: #FEF3C7;
+      transform: scale(0.96);
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .badge-star {
+      background: #FEF9C3;
+      border: 1.5px solid #FDE047;
+      padding: 6px 10px;
+      border-radius: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 14px;
+      font-weight: 900;
+      color: #713F12;
+    }
+
+    .badge-progress {
+      background: #D1FAE5;
+      border: 1.5px solid #6EE7B7;
+      padding: 6px 10px;
+      border-radius: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 14px;
+      font-weight: 900;
+      color: #064E3B;
+    }
+
+    /* ==========================================================================
+       4. 醒目規則提醒橫幅 & iPad 檔案模式貼心提醒條
+       ========================================================================== */
+    .rule-banner {
+      background: linear-gradient(90deg, #F43F5E, #F97316, #F59E0B);
+      color: #FFFFFF;
+      padding: 9px 14px;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      line-height: 1.45;
+    }
+
+    @media (min-width: 768px) {
+      .rule-banner {
+        font-size: 14px;
+        padding: 10px 16px;
+      }
+    }
+
+    .ipad-file-notice {
+      background: #FFFBEB;
+      border-bottom: 1.5px solid #FCD34D;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #78350F;
+    }
+
+    .ipad-file-notice-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mini-save-btn {
+      min-height: 36px;
+      padding: 4px 12px;
+      border-radius: 10px;
+      background: #F59E0B;
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* ==========================================================================
+       5. 通用卡片與浮動計時條
+       ========================================================================== */
+    .main-workarea {
+      padding-top: 16px;
+    }
+
+    .card-box {
+      background: #FFFFFF;
+      border-radius: 24px;
+      padding: 16px;
+      border: 2px solid #FDE68A;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    @media (min-width: 768px) {
+      .card-box {
+        padding: 20px;
+      }
+    }
+
+    /* 浮動倒數計時條（在今日檢核頁直接倒數，不必切換分頁） */
+    .floating-timer-bar {
+      background: linear-gradient(135deg, #312E81, #4338CA);
+      color: #FFFFFF;
+      border-radius: 20px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 6px 16px rgba(67, 56, 202, 0.25);
+    }
+
+    .ft-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ft-clock {
+      font-family: var(--font-mono);
+      font-size: 26px;
+      font-weight: 900;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 4px 12px;
+      border-radius: 12px;
+    }
+
+    .ft-btns {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ft-btn {
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 900;
+      background: #FFFFFF;
+      color: #312E81;
+    }
+
+    .ft-btn.rest {
+      background: #10B981;
+      color: #FFFFFF;
+    }
+
+    .ft-btn.close {
+      background: rgba(255, 255, 255, 0.18);
+      color: #FFFFFF;
+    }
+
+    /* ==========================================================================
+       6. 分頁 1：今日檢核（iPad 橫向自動雙欄佈局）
+       ========================================================================== */
+    .daily-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .daily-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .daily-tasks-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    @media (min-width: 900px) {
+      .daily-layout {
+        display: grid;
+        grid-template-columns: 360px minmax(0, 1fr);
+        align-items: start;
+        gap: 20px;
+      }
+
+      .daily-sidebar {
+        position: sticky;
+        top: 116px;
+      }
+    }
+
+    @media (min-width: 1120px) {
+      .daily-tasks-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: 16px;
+      }
+    }
+
+    /* 日期導覽控制列 */
+    .date-nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .nav-arrow-btn {
+      min-width: 50px;
+      min-height: 50px;
+      border-radius: 16px;
+      background: #FEF3C7;
+      color: #78350F;
+      font-size: 19px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .nav-arrow-btn:active {
+      transform: scale(0.94);
+      background: #FDE68A;
+    }
+
+    .date-center-box {
+      flex: 1;
+      text-align: center;
+      min-width: 0;
+    }
+
+    .date-picker-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: #FFFBEB;
+      border: 1.5px solid #FCD34D;
+      padding: 8px 13px;
+      border-radius: 15px;
+      cursor: pointer;
+      font-size: 16.5px;
+      font-weight: 900;
+      color: #1E293B;
+    }
+
+    .date-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .tag-pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 900;
+    }
+
+    .tag-today { background: #FBBF24; color: #0F172A; }
+    .tag-holiday { background: #FFE4E6; color: #BE123C; }
+    .tag-vacation { background: #E0E7FF; color: #4338CA; }
+    .tag-milestone { background: #FEF3C7; color: #92400E; }
+    .tag-bedtime { background: #F3E8FF; color: #6B21A8; }
+
+    /* 進度條 */
+    .progress-panel {
+      margin-top: 12px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 16px;
+      padding: 11px 13px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 900;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 13px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #34D399, #14B8A6);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* 行程模式切換與工具列 */
+    .mode-toolbar {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1.5px dashed #FDE68A;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mode-switch-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #F1F5F9;
+      padding: 4px;
+      border-radius: 14px;
+      border: 1px solid #E2E8F0;
+    }
+
+    .mode-btn {
+      min-height: 42px;
+      padding: 6px 12px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #475569;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn.active-school {
+      background: #0EA5E9;
+      color: #FFFFFF;
+      font-weight: 900;
+      box-shadow: 0 1px 3px rgba(14, 165, 233, 0.3);
+    }
+
+    .mode-btn.active-holiday {
+      background: #F43F5E;
+      color: #FFFFFF;
+      font-weight: 900;
+      box-shadow: 0 1px 3px rgba(244, 63, 94, 0.3);
+    }
+
+    .action-btns-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-today {
+      min-height: 42px;
+      padding: 6px 13px;
+      border-radius: 11px;
+      background: #FBBF24;
+      color: #0F172A;
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .btn-clear {
+      min-height: 42px;
+      padding: 6px 11px;
+      border-radius: 11px;
+      background: #FFF1F2;
+      color: #E11D48;
+      border: 1px solid #FECDD3;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    /* 時段任務卡片 */
+    .section-card {
+      background: #FFFFFF;
+      border-radius: 24px;
+      border: 2px solid #F1F5F9;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+
+    .section-header {
+      padding: 11px 16px;
+      font-size: 16px;
+      font-weight: 900;
+      border-bottom: 1.5px solid transparent;
+    }
+
+    .theme-amber .section-header { background: #FEF3C7; color: #78350F; border-color: #FDE68A; }
+    .theme-amber .item-badge { background: #F59E0B; color: #FFFFFF; }
+
+    .theme-emerald .section-header { background: #D1FAE5; color: #064E3B; border-color: #A7F3D0; }
+    .theme-emerald .item-badge { background: #10B981; color: #FFFFFF; }
+
+    .theme-sky .section-header { background: #E0F2FE; color: #0C4A6E; border-color: #BAE6FD; }
+    .theme-sky .item-badge { background: #0EA5E9; color: #FFFFFF; }
+
+    .theme-purple .section-header { background: #F3E8FF; color: #581C87; border-color: #E9D5FF; }
+    .theme-purple .item-badge { background: #A855F7; color: #FFFFFF; }
+
+    .theme-indigo .section-header { background: #E0E7FF; color: #312E81; border-color: #C7D2FE; }
+    .theme-indigo .item-badge { background: #6366F1; color: #FFFFFF; }
+
+    .section-body {
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .task-row {
+      border-radius: 18px;
+      padding: 12px 14px;
+      border: 2px solid #E2E8F0;
+      background: #F8FAFC;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .task-row:active {
+      transform: scale(0.985);
+    }
+
+    .task-row.is-checked {
+      background: #ECFDF5;
+      border-color: #34D399;
+    }
+
+    .task-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .item-badge {
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 900;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .task-row.is-checked .item-badge {
+      background: #10B981;
+      color: #FFFFFF;
+    }
+
+    .task-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-title {
+      font-size: 17px;
+      font-weight: 900;
+      color: #1E293B;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .task-row.is-checked .task-title {
+      text-decoration: line-through;
+      color: rgba(6, 95, 70, 0.65);
+    }
+
+    .task-sub {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #64748B;
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+
+    .task-sub.warn {
+      color: #E11D48;
+      font-weight: 800;
+    }
+
+    .quick-timers-wrap {
+      margin-top: 7px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .quick-timer-btn {
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: #EEF2FF;
+      color: #4338CA;
+      border: 1.5px solid #C7D2FE;
+      font-size: 12.5px;
+      font-weight: 900;
+    }
+
+    .quick-timer-btn.rest-btn {
+      background: #ECFDF5;
+      color: #047857;
+      border-color: #A7F3D0;
+    }
+
+    .quick-timer-btn:active {
+      transform: scale(0.96);
+    }
+
+    .custom-task-input {
+      width: 100%;
+      min-height: 46px;
+      background: #FFFFFF;
+      border: 2px solid #D8B4FE;
+      border-radius: 12px;
+      padding: 7px 11px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #1E293B;
+      outline: none;
+    }
+
+    .custom-task-input:focus {
+      border-color: #9333EA;
+    }
+
+    .custom-task-input.is-checked {
+      text-decoration: line-through;
+      color: #94A3B8;
+    }
+
+    .custom-hint {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #9333EA;
+      margin-top: 4px;
+    }
+
+    /* iPad 大尺寸觸控勾選框 */
+    .check-circle-btn {
+      min-width: 54px;
+      min-height: 54px;
+      border-radius: 17px;
+      border: 2.5px solid #CBD5E1;
+      background: #FFFFFF;
+      color: transparent;
+      font-size: 26px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.16s ease;
+    }
+
+    .check-circle-btn.is-checked {
+      background: #10B981;
+      border-color: #059669;
+      color: #FFFFFF;
+      box-shadow: 0 3px 8px rgba(16, 185, 129, 0.3);
+      transform: scale(1.04);
+    }
+
+    /* 星星獎勵卡片 */
+    .star-reward-card {
+      background: linear-gradient(135deg, #FFFBEB, #FEF9C3, #FFEDD5);
+      border-radius: 24px;
+      padding: 16px;
+      border: 2px solid #FDE68A;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .star-reward-card.all-done {
+      background: linear-gradient(135deg, #FEF08A, #FDE68A, #FED7AA);
+      border-color: #F59E0B;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.24);
+    }
+
+    .star-reward-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .star-box {
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      background: #FFFFFF;
+      border: 2px solid #FCD34D;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      flex-shrink: 0;
+    }
+
+    @keyframes starPop {
+      0% { transform: scale(0.5) rotate(-15deg); }
+      60% { transform: scale(1.25) rotate(10deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .star-earned {
+      animation: starPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      border-color: #F59E0B;
+    }
+
+    .star-title {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 900;
+      color: #78350F;
+    }
+
+    .star-desc {
+      margin: 3px 0 0 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: #92400E;
+    }
+
+    .celebrate-btn {
+      min-height: 48px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: #FBBF24;
+      color: #0F172A;
+      font-size: 13.5px;
+      font-weight: 900;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(245, 158, 11, 0.25);
+    }
+
+    /* ==========================================================================
+       7. 分頁 2：本週總表
+       ========================================================================== */
+    .weekly-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .weekly-grids {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    @media (min-width: 1024px) {
+      .weekly-grids {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr;
+        align-items: start;
+        gap: 16px;
+      }
+    }
+
+    .matrix-banner-school {
+      background: #E0F2FE;
+      color: #0C4A6E;
+      font-weight: 900;
+      font-size: 13.5px;
+      padding: 10px 13px;
+      border-radius: 15px 15px 0 0;
+      border: 1.5px solid #BAE6FD;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .matrix-banner-holiday {
+      background: #FFE4E6;
+      color: #881337;
+      font-weight: 900;
+      font-size: 13.5px;
+      padding: 10px 13px;
+      border-radius: 15px 15px 0 0;
+      border: 1.5px solid #FECDD3;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .table-scroll-wrap {
+      overflow-x: auto;
+      border-left: 1.5px solid #CBD5E1;
+      border-right: 1.5px solid #CBD5E1;
+      border-bottom: 1.5px solid #CBD5E1;
+      border-radius: 0 0 15px 15px;
+    }
+
+    .weekly-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    .weekly-table th, .weekly-table td {
+      padding: 8px 6px;
+      border-bottom: 1px solid #E2E8F0;
+    }
+
+    .weekly-table th {
+      background: #F1F5F9;
+      font-weight: 900;
+      color: #334155;
+    }
+
+    .weekly-table th.is-sel-day {
+      background: #FEF3C7;
+      color: #78350F;
+    }
+
+    .matrix-sec-row td {
+      background: #FFFBEB;
+      color: #78350F;
+      font-weight: 900;
+      font-size: 12.5px;
+      padding: 6px 10px;
+    }
+
+    .matrix-check-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 2px solid #CBD5E1;
+      background: #FFFFFF;
+      color: transparent;
+      font-weight: 900;
+      font-size: 17px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .matrix-check-btn.is-checked {
+      background: #10B981;
+      border-color: #059669;
+      color: #FFFFFF;
+    }
+
+    /* ==========================================================================
+       8. 分頁 3：星星月曆
+       ========================================================================== */
+    .calendar-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (min-width: 960px) {
+      .calendar-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 320px;
+        align-items: start;
+        gap: 18px;
+      }
+    }
+
+    .cal-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .cal-month-select {
+      min-height: 46px;
+      font-size: 17px;
+      font-weight: 900;
+      color: #1E293B;
+      background: #FFFBEB;
+      border: 1.5px solid #FCD34D;
+      border-radius: 14px;
+      padding: 4px 14px;
+      outline: none;
+    }
+
+    .cal-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      background: #F8FAFC;
+      padding: 8px 10px;
+      border-radius: 14px;
+      margin-bottom: 10px;
+    }
+
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .cal-cell {
+      min-height: 68px;
+      border-radius: 15px;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      border: 1.5px solid #BAE6FD;
+      background: #F0F9FF;
+      transition: transform 0.12s ease;
+    }
+
+    @media (min-width: 768px) {
+      .cal-cell {
+        min-height: 86px;
+        padding: 9px;
+      }
+    }
+
+    .cal-cell:active {
+      transform: scale(0.96);
+    }
+
+    .cal-cell.is-holiday {
+      background: #FFF1F2;
+      border-color: #FECDD3;
+    }
+
+    .cal-cell.is-vacation {
+      background: #EEF2FF;
+      border-color: #C7D2FE;
+    }
+
+    .cal-cell.is-selected {
+      outline: 3.5px solid #FBBF24;
+      border-color: #F59E0B;
+    }
+
+    .cal-cell-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .cal-day-num {
+      font-size: 14px;
+      font-weight: 900;
+      color: #334155;
+    }
+
+    .cal-day-num.red {
+      color: #E11D48;
+    }
+
+    .cal-day-num.today-pill {
+      background: #FBBF24;
+      color: #0F172A;
+      padding: 1px 7px;
+      border-radius: 7px;
+    }
+
+    .cal-cell-label {
+      width: 100%;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #64748B;
+    }
+
+    /* ==========================================================================
+       9. 分頁 4：計時與設定
+       ========================================================================== */
+    .tools-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (min-width: 900px) {
+      .tools-layout {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: 18px;
+      }
+    }
+
+    .tools-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .timer-screen {
+      background: #EEF2FF;
+      border: 1.5px solid #C7D2FE;
+      border-radius: 20px;
+      padding: 18px;
+      text-align: center;
+      margin: 12px 0;
+    }
+
+    .timer-digits {
+      font-family: var(--font-mono);
+      font-size: 56px;
+      font-weight: 900;
+      color: #1E1B4B;
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+    }
+
+    .timer-presets-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .preset-btn {
+      min-height: 52px;
+      padding: 8px 11px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 900;
+      text-align: left;
+      border: 2px solid transparent;
+    }
+
+    .preset-sky { background: #F0F9FF; border-color: #BAE6FD; color: #0C4A6E; }
+    .preset-emerald { background: #ECFDF5; border-color: #A7F3D0; color: #064E3B; }
+    .preset-amber { background: #FFFBEB; border-color: #FDE68A; color: #78350F; }
+    .preset-rose { background: #FFF1F2; border-color: #FECDD3; color: #881337; }
+
+    .switch-wrap {
+      position: relative;
+      display: inline-block;
+      width: 56px;
+      height: 32px;
+      flex-shrink: 0;
+    }
+
+    .switch-wrap input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #CBD5E1;
+      border-radius: 999px;
+      transition: 0.25s;
+    }
+
+    .switch-slider::before {
+      position: absolute;
+      content: "";
+      height: 24px;
+      width: 24px;
+      left: 4px;
+      bottom: 4px;
+      background-color: white;
+      border-radius: 50%;
+      transition: 0.25s;
+    }
+
+    .switch-wrap input:checked + .switch-slider {
+      background-color: #0EA5E9;
+    }
+
+    .switch-wrap input:checked + .switch-slider::before {
+      transform: translateX(24px);
+    }
+
+    /* ==========================================================================
+       10. 底部四分頁固定導覽列
+       ========================================================================== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 2px solid #FDE68A;
+      box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.05);
+      padding-top: 6px;
+      padding-bottom: max(8px, var(--sab));
+    }
+
+    .bottom-nav-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 0 12px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .nav-tab-btn {
+      min-height: 56px;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: #64748B;
+      font-size: 12.5px;
+      font-weight: 800;
+      transition: all 0.15s ease;
+    }
+
+    .nav-tab-btn.active {
+      background: #FEF3C7;
+      color: #78350F;
+      font-weight: 900;
+    }
+
+    /* ==========================================================================
+       11. 彈出視窗與 Toast 提示
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      background: #FFFFFF;
+      border-radius: 24px;
+      width: 100%;
+      max-width: 480px;
+      padding: 20px;
+      border: 2px solid #C7D2FE;
+      box-shadow: 0 20px 35px rgba(15, 23, 42, 0.25);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .toast-bubble {
+      position: fixed;
+      top: 78px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 60;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      background: rgba(15, 23, 42, 0.94);
+      color: #FFFFFF;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 900;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+
+    .toast-bubble.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 55;
+    }
+
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only-header {
+        display: block !important;
+      }
+      .card-box {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+      .weekly-grids {
+        display: block !important;
+      }
+      .table-scroll-wrap {
+        overflow: visible !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 內建純離線彩帶動畫畫布 -->
+  <canvas id="confettiCanvas" class="no-print"></canvas>
+
+  <!-- ==================== 頂部導覽與小朋友切換器 ==================== -->
+  <header class="top-header no-print">
+    <div class="app-container">
+      <div class="header-top-row">
+        <div class="brand-group">
+          <div class="brand-icon">🌟</div>
+          <div style="min-width:0;">
+            <h1 class="brand-title">2026 小朋友行動勾選系統</h1>
+            <div class="brand-sub">
+              <span style="color:#D97706;">民國115年</span>
+              <span style="color:#CBD5E1;">•</span>
+              <span id="storageStatusPill" class="status-pill">
+                <span class="status-dot"></span><span id="storageStatusText">iPad 純離線・本機已儲存</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button id="openInstallGuideBtn" type="button" class="top-action-btn">
+            <span>📱</span>
+            <span>iPad使用指南</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="header-bottom-row">
+        <div class="kid-tabs-wrap">
+          <div id="kidTabsContainer" class="kid-tabs"></div>
+          <button id="openRenameKidsBtn" type="button" class="edit-names-btn" title="輸入小朋友人名">
+            <span>✏️</span>
+            <span>改名字</span>
+          </button>
+        </div>
+
+        <div class="header-badges">
+          <div class="badge-star" title="本月獲得星星數">
+            <span>⭐</span>
+            <span id="headerMonthStars">0</span>
+          </div>
+          <div class="badge-progress" title="今日完成進度">
+            <span id="headerDayProgress">0/13</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 醒目規則提醒橫幅 ==================== -->
+  <div class="rule-banner no-print">
+    📢 平板每次選 20 或 30 分鐘、休息 10 分鐘（吃飯禁玩）｜平日18點後最多1小時｜週六日早2h・午1h・晚1h｜週日~四 21:00 睡・週五六 22:00 睡
+  </div>
+
+  <!-- ==================== iPad「檔案」直接開啟模式貼心存檔提示條 ==================== -->
+  <div id="ipadFileNoticeBar" class="hidden ipad-file-notice no-print">
+    <div class="app-container ipad-file-notice-inner">
+      <span>💡 目前為 iPad 檔案直接開啟模式：打勾已暫存於網址列，關閉檔案前可按右側按鈕把最新進度存回「檔案」App！</span>
+      <button id="quickSaveHtmlBtn" type="button" class="mini-save-btn">
+        <span>💾</span> <span>儲存最新進度檔</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 主內容工作區 ==================== -->
+  <main class="app-container main-workarea">
+
+    <!-- 浮動倒數計時條（點任務上的計時按鈕會直接出現於此，不用離開任務畫面） -->
+    <div id="floatingTimerBar" class="hidden floating-timer-bar no-print">
+      <div class="ft-left">
+        <div id="ftClock" class="ft-clock">20:00</div>
+        <div>
+          <div id="ftLabel" style="font-size:14px; font-weight:900;">✍️ 專心計時中</div>
+          <div id="ftSub" style="font-size:11.5px; opacity:0.85;">時間到會自動響鈴提醒喔！</div>
+        </div>
+      </div>
+      <div class="ft-btns">
+        <button id="ftToggleBtn" type="button" class="ft-btn">⏸ 暫停</button>
+        <button id="ftRest10Btn" type="button" class="ft-btn rest">☕ 休息10分</button>
+        <button id="ftCloseBtn" type="button" class="ft-btn close">✕ 關閉</button>
+      </div>
+    </div>
+
+    <!-- 【分頁 1：今日檢核】 -->
+    <section id="viewDaily" class="daily-layout">
+      <!-- 左側儀表板 -->
+      <div class="daily-sidebar">
+        <div class="card-box">
+          <div class="date-nav-row">
+            <button id="prevDayBtn" type="button" class="nav-arrow-btn" aria-label="前一天">◀</button>
+
+            <div class="date-center-box">
+              <label for="nativeDatePicker" class="date-picker-pill">
+                <span id="selectedDateDisplay">2026/12/12（週六）</span>
+                <span>📅</span>
+              </label>
+              <input id="nativeDatePicker" type="date" min="2026-01-01" max="2026-12-31" class="sr-only" />
+              <div id="dateBadgesRow" class="date-badges"></div>
+            </div>
+
+            <button id="nextDayBtn" type="button" class="nav-arrow-btn" aria-label="後一天">▶</button>
+          </div>
+
+          <!-- 進度條 -->
+          <div class="progress-panel">
+            <div class="progress-header">
+              <span>今日行動完成度</span>
+              <span id="dailyProgressLabel" style="color:#059669;">0% (0 / 13 項)</span>
+            </div>
+            <div class="progress-track">
+              <div id="dailyProgressBar" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- 單日行程模式切換與回到今天 -->
+          <div class="mode-toolbar">
+            <div class="mode-switch-group">
+              <button id="btnModeSchool" type="button" class="mode-btn">🏫 平日行程</button>
+              <button id="btnModeHoliday" type="button" class="mode-btn">🌈 假日行程</button>
+            </div>
+
+            <div class="action-btns-group">
+              <button id="btnBackToday" type="button" class="btn-today">回到今天</button>
+              <button id="btnClearDay" type="button" class="btn-clear">清空</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 今日全部做完，畫一顆星獎勵卡 -->
+        <div id="dailyStarCard" class="star-reward-card">
+          <div class="star-reward-left">
+            <div id="dailyStarSymbol" class="star-box">☆</div>
+            <div>
+              <h2 id="dailyStarHeading" class="star-title">今天全部做完，畫一顆星！</h2>
+              <p id="dailyStarDesc" class="star-desc">完成所有項目就會自動點亮大星星喔！</p>
+            </div>
+          </div>
+          <button id="btnReplayConfetti" type="button" class="celebrate-btn hidden">🎉 慶祝</button>
+        </div>
+      </div>
+
+      <!-- 右側任務時段分組卡片容器 -->
+      <div id="dailySectionsContainer" class="daily-tasks-grid"></div>
+    </section>
+
+    <!-- 【分頁 2：本週總表】 -->
+    <section id="viewWeekly" class="hidden">
+      <div class="card-box">
+        <div class="hidden print-only-header" style="margin-bottom:14px; text-align:center; border-bottom:2px solid #1E293B; padding-bottom:8px;">
+          <h1 style="margin:0; font-size:22px; font-weight:900;">一週小朋友行動勾選表（2026年）</h1>
+          <p style="margin:4px 0 0 0; font-size:14px; font-weight:700;">姓名：<span id="printKidName"></span>　｜　週次：<span id="printWeekText"></span></p>
+        </div>
+
+        <div class="weekly-header">
+          <div>
+            <h2 style="margin:0; font-size:18px; font-weight:900; color:#1E293B;">📋 一週行動勾選總表</h2>
+            <p id="weeklyDateRangeLabel" style="margin:3px 0 0 0; font-size:13px; font-weight:700; color:#64748B;"></p>
+          </div>
+          <div class="action-btns-group no-print">
+            <button id="prevWeekBtn" type="button" style="min-height:44px; padding:6px 13px; border-radius:12px; background:#FEF3C7; color:#78350F; font-weight:900; font-size:13.5px;">◀ 上週</button>
+            <button id="nextWeekBtn" type="button" style="min-height:44px; padding:6px 13px; border-radius:12px; background:#FEF3C7; color:#78350F; font-weight:900; font-size:13.5px;">下週 ▶</button>
+            <button id="printWeeklyBtn" type="button" style="min-height:44px; padding:6px 14px; border-radius:12px; background:#4F46E5; color:#FFFFFF; font-weight:900; font-size:13.5px;">🖨️ 列印</button>
+          </div>
+        </div>
+
+        <div class="weekly-grids">
+          <div>
+            <div class="matrix-banner-school">
+              <span>🏫 週一到週五（週一~四 21:00 睡／週五 22:00 睡）</span>
+              <span style="font-size:11.5px; color:#0369A1;">點擊直接打勾</span>
+            </div>
+            <div class="table-scroll-wrap">
+              <table id="tableWeekdays" class="weekly-table" style="min-width:480px;"></table>
+            </div>
+          </div>
+
+          <div>
+            <div class="matrix-banner-holiday">
+              <span>🌈 週六、週日（週六 22:00 睡／週日 21:00 睡）</span>
+              <span style="font-size:11.5px; color:#BE123C;">點擊直接打勾</span>
+            </div>
+            <div class="table-scroll-wrap">
+              <table id="tableWeekend" class="weekly-table" style="min-width:340px;"></table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 【分頁 3：星星月曆】 -->
+    <section id="viewCalendar" class="hidden">
+      <div class="card-box calendar-layout">
+        <div>
+          <div class="cal-controls">
+            <button id="calPrevMonthBtn" type="button" class="nav-arrow-btn" aria-label="上個月">◀</button>
+            <div style="text-align:center;">
+              <select id="calMonthSelect" class="cal-month-select">
+                <option value="0">2026 年 1 月</option>
+                <option value="1">2026 年 2 月</option>
+                <option value="2">2026 年 3 月</option>
+                <option value="3">2026 年 4 月</option>
+                <option value="4">2026 年 5 月</option>
+                <option value="5">2026 年 6 月</option>
+                <option value="6">2026 年 7 月</option>
+                <option value="7">2026 年 8 月</option>
+                <option value="8">2026 年 9 月</option>
+                <option value="9">2026 年 10 月</option>
+                <option value="10">2026 年 11 月</option>
+                <option value="11">2026 年 12 月</option>
+              </select>
+              <div id="calMonthStats" style="font-size:13px; font-weight:900; color:#B45309; margin-top:4px;">本月已累積 0 顆星星 ⭐</div>
+            </div>
+            <button id="calNextMonthBtn" type="button" class="nav-arrow-btn" aria-label="下個月">▶</button>
+          </div>
+
+          <div class="cal-legend">
+            <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:9px; height:9px; border-radius:50%; background:#38BDF8;"></span>上學日</span>
+            <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:9px; height:9px; border-radius:50%; background:#FB7185;"></span>週末/國定連假</span>
+            <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:9px; height:9px; border-radius:50%; background:#818CF8;"></span>寒暑假</span>
+            <span>⭐全部完成</span>
+          </div>
+
+          <div class="cal-weekdays">
+            <div style="color:#F43F5E;">日</div>
+            <div>一</div>
+            <div>二</div>
+            <div>三</div>
+            <div>四</div>
+            <div>五</div>
+            <div style="color:#F43F5E;">六</div>
+          </div>
+
+          <div id="calendarGridContainer" class="cal-grid"></div>
+        </div>
+
+        <div style="background:#FFFBEB; border:1.5px solid #FDE68A; border-radius:18px; padding:15px;">
+          <h3 style="margin:0 0 10px 0; font-size:14px; font-weight:900; color:#78350F;">
+            📌 2026（民國115年）本月國定假日與學校行事曆（全年無補班日）
+          </h3>
+          <div id="calendarHolidaysList" style="display:flex; flex-direction:column; gap:7px; font-size:13px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 【分頁 4：計時與設定】 -->
+    <section id="viewTools" class="hidden tools-layout">
+      <!-- 左欄：自主時間管理倒數計時器 -->
+      <div class="tools-col">
+        <div class="card-box" style="border-color:#C7D2FE;">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <h2 style="margin:0; font-size:18px; font-weight:900; color:#1E1B4B;">⏱️ 自主時間管理倒數計時器</h2>
+            <span id="timerStatusBadge" style="font-size:12px; font-weight:900; padding:3px 10px; border-radius:999px; background:#E0E7FF; color:#4338CA;">準備就緒</span>
+          </div>
+
+          <div class="timer-screen">
+            <div id="mainTimerLabel" style="font-size:13.5px; font-weight:900; color:#4338CA; margin-bottom:4px;">點選下方按鈕設定倒數時間</div>
+            <div id="mainTimerDisplay" class="timer-digits">20:00</div>
+          </div>
+
+          <div class="timer-presets-grid">
+            <button type="button" data-mins="20" data-title="📱 玩平板 / 跟讀英文（20分鐘）" class="timer-preset preset-btn preset-sky">
+              ⏱️ 20 分鐘（平板 / 跟讀英文）
+            </button>
+            <button type="button" data-mins="30" data-title="📱 玩平板 / 睡午覺（30分鐘）" class="timer-preset preset-btn preset-amber">
+              ⏱️ 30 分鐘（平板 / 睡午覺）
+            </button>
+            <button type="button" data-mins="10" data-title="☕ 平板中間休息（10分鐘）" class="timer-preset preset-btn preset-emerald">
+              ☕ 10 分鐘（平板中間休息）
+            </button>
+            <button type="button" data-mins="60" data-title="⏰ 1 小時總上限提醒（60分鐘）" class="timer-preset preset-btn preset-rose">
+              ⏰ 60 分鐘（1小時上限）
+            </button>
+          </div>
+
+          <div style="display:flex; gap:8px;">
+            <button id="mainTimerToggleBtn" type="button" style="flex:1; min-height:52px; border-radius:15px; background:#4F46E5; color:#FFFFFF; font-size:16px; font-weight:900;">
+              ▶ 開始倒數
+            </button>
+            <button id="mainTimerResetBtn" type="button" style="min-height:52px; padding:0 18px; border-radius:15px; background:#F1F5F9; color:#334155; font-size:14px; font-weight:900;">
+              重設
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右欄：寒暑假設定、小朋友名單管理、iPad 獨立存檔備份 -->
+      <div class="tools-col">
+        <div class="card-box">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+            <h3 style="margin:0; font-size:16px; font-weight:900; color:#1E293B;">👦👧 小朋友名單管理（直接輸入人名）</h3>
+            <button id="addKidBtn" type="button" style="min-height:44px; padding:6px 14px; border-radius:13px; background:#FBBF24; color:#0F172A; font-size:13.5px; font-weight:900;">
+              ＋ 新增小朋友
+            </button>
+          </div>
+          <div id="kidsManageList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+
+        <div class="card-box" style="border-color:#BAE6FD;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+            <div>
+              <h3 style="margin:0; font-size:16px; font-weight:900; color:#1E293B;">🏖️ 寒暑假平日套用「放假日行程表」</h3>
+              <p style="margin:5px 0 0 0; font-size:12.5px; font-weight:700; color:#64748B; line-height:1.45;">
+                2026 寒假（1/24～2/13，2/23 開學）與暑假（7/1～8/30，8/31 開學）。開啟後寒暑假平日自動切換為放假日作息。
+              </p>
+            </div>
+            <label class="switch-wrap">
+              <input type="checkbox" id="settingsVacationToggle" />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card-box" style="border-color:#A7F3D0;">
+          <h3 style="margin:0; font-size:16px; font-weight:900; color:#1E293B;">💾 iPad 直接存檔與進度備份</h3>
+          <p style="margin:5px 0 12px 0; font-size:12.5px; font-weight:700; color:#64748B; line-height:1.45;">
+            若您直接從 iPad「檔案」App 開啟本檔，可按「下載含進度 HTML 檔」將所有打勾與星星直接封裝進檔案中，下次打開完全保留！
+          </p>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <button id="btnExportSelfHtml" type="button" style="width:100%; min-height:48px; padding:8px 14px; border-radius:14px; background:#10B981; color:#FFFFFF; font-size:14px; font-weight:900; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
+              <span>📲</span> <span>下載含最新進度的獨立 HTML 檔</span>
+            </button>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button id="btnExportJson" type="button" style="flex:1; min-width:140px; min-height:46px; padding:8px 12px; border-radius:14px; background:#F1F5F9; color:#1E293B; font-size:13px; font-weight:900; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
+                <span>💾</span> <span>匯出備份 (JSON)</span>
+              </button>
+              <label style="flex:1; min-width:140px; min-height:46px; padding:8px 12px; border-radius:14px; background:#F1F5F9; color:#1E293B; font-size:13px; font-weight:900; display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
+                <span>📂</span> <span>匯入備份檔</span>
+                <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 底部四分頁固定導覽列 ==================== -->
+  <nav class="bottom-nav no-print">
+    <div class="bottom-nav-inner">
+      <button type="button" data-tab="daily" class="nav-tab-btn active">
+        <span style="font-size:21px; line-height:1;">✅</span>
+        <span>今日檢核</span>
+      </button>
+      <button type="button" data-tab="weekly" class="nav-tab-btn">
+        <span style="font-size:21px; line-height:1;">📋</span>
+        <span>本週總表</span>
+      </button>
+      <button type="button" data-tab="calendar" class="nav-tab-btn">
+        <span style="font-size:21px; line-height:1;">🗓️</span>
+        <span>星星月曆</span>
+      </button>
+      <button type="button" data-tab="tools" class="nav-tab-btn">
+        <span style="font-size:21px; line-height:1;">⏱️</span>
+        <span>計時與設定</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== 彈窗 1：快速輸入小朋友人名 ==================== -->
+  <div id="renameKidsModal" class="hidden modal-backdrop">
+    <div class="modal-card" style="border-color:#FCD34D;">
+      <div style="display:flex; align-items:center; justify-content:space-between; padding-bottom:10px; border-bottom:1px solid #E2E8F0;">
+        <h3 style="margin:0; font-size:18px; font-weight:900; color:#1E293B;">✏️ 輸入小朋友人名</h3>
+        <button id="closeRenameKidsBtn" type="button" style="min-width:42px; min-height:42px; border-radius:50%; background:#F1F5F9; color:#475569; font-weight:900;">✕</button>
+      </div>
+      <p style="margin:10px 0 12px 0; font-size:13px; font-weight:700; color:#64748B;">
+        請直接點擊下方欄位輸入名字，系統會自動儲存：
+      </p>
+      <div id="modalKidsInputsList" style="display:flex; flex-direction:column; gap:10px;"></div>
+      <button id="doneRenameKidsBtn" type="button" style="margin-top:16px; width:100%; min-height:48px; border-radius:15px; background:#FBBF24; color:#0F172A; font-weight:900; font-size:15px;">
+        ✓ 完成並儲存
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 2：iPad 直接使用完整指南 ==================== -->
+  <div id="installGuideModal" class="hidden modal-backdrop">
+    <div class="modal-card">
+      <div style="display:flex; align-items:center; justify-content:space-between; padding-bottom:10px; border-bottom:1px solid #E2E8F0;">
+        <h3 style="margin:0; font-size:18px; font-weight:900; color:#1E293B;">📱 iPad 直接使用兩種方法</h3>
+        <button id="closeInstallGuideBtn" type="button" style="min-width:42px; min-height:42px; border-radius:50%; background:#F1F5F9; color:#475569; font-weight:900;">✕</button>
+      </div>
+
+      <div style="margin-top:12px; display:flex; flex-direction:column; gap:12px; font-size:13.5px; line-height:1.55;">
+        <div style="background:#FFFBEB; border:1.5px solid #FCD34D; border-radius:16px; padding:14px;">
+          <p style="margin:0 0 6px 0; font-weight:900; color:#78350F; font-size:15px;">方法一：變成 iPad 桌面 App 圖示（最推薦・自動永久存檔）</p>
+          <p style="margin:0 0 6px 0; font-weight:700; color:#334155;">1️⃣ 將檔案上傳至 GitHub Pages 或 Netlify Drop 取得網址。</p>
+          <p style="margin:0 0 6px 0; font-weight:700; color:#334155;">2️⃣ 用 iPad 內建 <b>Safari</b> 開啟網址，點右上角 <b>分享 ⬆️ → 加入主畫面</b>。</p>
+          <p style="margin:0; font-weight:700; color:#334155;">3️⃣ 從桌面圖示點開即可全螢幕使用，並自動將紀錄永久保存在 iPad 內！</p>
+        </div>
+
+        <div style="background:#F0F9FF; border:1.5px solid #BAE6FD; border-radius:16px; padding:14px;">
+          <p style="margin:0 0 6px 0; font-weight:900; color:#0C4A6E; font-size:15px;">方法二：直接在 iPad「檔案」App 點開（免網路）</p>
+          <p style="margin:0 0 6px 0; font-weight:700; color:#334155;">1️⃣ 將本 HTML 檔存進 iPad 的 <b>「檔案」App</b>。</p>
+          <p style="margin:0; font-weight:700; color:#334155;">2️⃣ 每天完成後，點頂部黃色按鈕 <b>「💾 儲存最新進度檔」</b> 存回檔案 App，下次點開新檔就會保留所有星星紀錄！</p>
+        </div>
+      </div>
+
+      <button id="confirmInstallGuideBtn" type="button" style="margin-top:14px; width:100%; min-height:48px; border-radius:15px; background:#4F46E5; color:#FFFFFF; font-weight:900; font-size:15px;">
+        我知道了！
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 3：自訂確認對話框 ==================== -->
+  <div id="customConfirmModal" class="hidden modal-backdrop">
+    <div class="modal-card" style="max-width:360px; text-align:center; border-color:#FDE68A;">
+      <div id="confirmModalIcon" style="font-size:38px; margin-bottom:6px;">🧹</div>
+      <h3 id="confirmModalTitle" style="margin:0 0 6px 0; font-size:17px; font-weight:900; color:#1E293B;">確定要執行此操作嗎？</h3>
+      <p id="confirmModalDesc" style="margin:0 0 16px 0; font-size:13px; font-weight:700; color:#64748B;"></p>
+      <div style="display:flex; gap:8px;">
+        <button id="confirmCancelBtn" type="button" style="flex:1; min-height:46px; border-radius:14px; background:#F1F5F9; color:#334155; font-weight:800; font-size:14px;">取消</button>
+        <button id="confirmOkBtn" type="button" style="flex:1; min-height:46px; border-radius:14px; background:#F43F5E; color:#FFFFFF; font-weight:900; font-size:14px;">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Toast 提示氣泡 ==================== -->
+  <div id="toastBubble" class="toast-bubble no-print">
+    <span id="toastIcon">✨</span>
+    <span id="toastMsg">已儲存</span>
+  </div>
+
+  <!-- ==================== 內嵌狀態快照（供獨立 HTML 檔案攜帶進度使用） ==================== -->
+  <script id="embeddedStateScript" type="application/json">null</script>
+
+  <!-- ==================== 100% 純離線應用程式核心邏輯 ==================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      /**
+       * 1. 內嵌 PWA圖示與離線 Manifest
+       */
+      (function setupOfflinePwaAssets() {
+        try {
+          var svgIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
+            '<rect width="512" height="512" rx="115" fill="#FBBF24"/>' +
+            '<circle cx="256" cy="256" r="195" fill="#FFFBEB"/>' +
+            '<text x="256" y="315" font-size="220" text-anchor="middle" font-family="sans-serif">⭐</text>' +
+            '</svg>';
+          var iconDataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgIcon);
+
+          var appleIcon = document.createElement("link");
+          appleIcon.rel = "apple-touch-icon";
+          appleIcon.href = iconDataUrl;
+          document.head.appendChild(appleIcon);
+
+          var manifestObj = {
+            name: "2026 小朋友每日行動勾選系統",
+            short_name: "2026行動表",
+            start_url: ".",
+            display: "standalone",
+            background_color: "#FFF9EC",
+            theme_color: "#FBBF24",
+            icons: [
+              { src: iconDataUrl, sizes: "192x192", type: "image/svg+xml" },
+              { src: iconDataUrl, sizes: "512x512", type: "image/svg+xml" }
+            ]
+          };
+          var manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+          var manifestLink = document.createElement("link");
+          manifestLink.rel = "manifest";
+          manifestLink.href = URL.createObjectURL(manifestBlob);
+          document.head.appendChild(manifestLink);
+        } catch (e) {}
+      })();
+
+      /**
+       * 2. 純離線 Web Audio API 溫馨音效引擎（支援 iPad 觸控解鎖）
+       */
+      var audioCtx = null;
+      function playChime(fanfare) {
+        try {
+          var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!audioCtx) {
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+
+          var now = audioCtx.currentTime;
+          var notes = fanfare ? [523.25, 659.25, 783.99, 1046.5] : [783.99];
+          notes.forEach(function (freq, idx) {
+            var osc = audioCtx.createOscillator();
+            var gain = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+
+            var start = now + idx * 0.09;
+            var dur = fanfare && idx === notes.length - 1 ? 0.45 : 0.16;
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.exponentialRampToValueAtTime(0.18, start + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(start);
+            osc.stop(start + dur + 0.02);
+          });
+        } catch (e) {}
+      }
+
+      /**
+       * 3. 純離線 Canvas 彩帶動畫引擎
+       */
+      var confettiParticles = [];
+      var confettiAnimId = null;
+
+      function fireConfetti() {
+        var canvas = document.getElementById("confettiCanvas");
+        if (!canvas) return;
+        var ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        var colors = ["#FFD166", "#06D6A0", "#4CC9F0", "#FF7B7B", "#A06CD5", "#F59E0B"];
+        for (var i = 0; i < 85; i++) {
+          var angle = (Math.random() * Math.PI) - Math.PI;
+          var speed = 6 + Math.random() * 9;
+          confettiParticles.push({
+            x: canvas.width * (0.25 + Math.random() * 0.5),
+            y: canvas.height * 0.65,
+            vx: Math.cos(angle) * speed + (Math.random() - 0.5) * 6,
+            vy: Math.sin(angle) * speed - Math.random() * 4,
+            size: 6 + Math.random() * 6,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rot: Math.random() * 360,
+            vRot: (Math.random() - 0.5) * 12,
+            life: 100 + Math.random() * 40
+          });
+        }
+
+        if (!confettiAnimId) {
+          renderConfettiLoop();
+        }
+      }
+
+      function renderConfettiLoop() {
+        var canvas = document.getElementById("confettiCanvas");
+        var ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (var i = confettiParticles.length - 1; i >= 0; i--) {
+          var p = confettiParticles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.28;
+          p.vx *= 0.99;
+          p.rot += p.vRot;
+          p.life -= 1;
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 40));
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          ctx.restore();
+
+          if (p.life <= 0 || p.y > canvas.height + 30) {
+            confettiParticles.splice(i, 1);
+          }
+        }
+
+        if (confettiParticles.length > 0) {
+          confettiAnimId = requestAnimationFrame(renderConfettiLoop);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          confettiAnimId = null;
+        }
+      }
+
+      /**
+       * 4. 2026（民國115年）台灣行事曆資料庫
+       */
+      var HOLIDAYS_2026 = {
+        "2026-01-01": { name: "元旦", short: "元旦" },
+        "2026-02-14": { name: "春節連假", short: "春節連假" },
+        "2026-02-15": { name: "小年夜", short: "小年夜" },
+        "2026-02-16": { name: "農曆除夕", short: "除夕" },
+        "2026-02-17": { name: "春節初一", short: "初一" },
+        "2026-02-18": { name: "春節初二", short: "初二" },
+        "2026-02-19": { name: "春節初三", short: "初三" },
+        "2026-02-20": { name: "春節補假", short: "春節補假" },
+        "2026-02-21": { name: "春節初五", short: "初五" },
+        "2026-02-22": { name: "春節初六", short: "初六" },
+        "2026-02-27": { name: "228和平紀念日補假", short: "228補假" },
+        "2026-02-28": { name: "228和平紀念日", short: "228紀念日" },
+        "2026-03-01": { name: "228連假", short: "228連假" },
+        "2026-04-03": { name: "兒童節補假", short: "兒童補假" },
+        "2026-04-04": { name: "兒童節", short: "兒童節" },
+        "2026-04-05": { name: "清明節", short: "清明節" },
+        "2026-04-06": { name: "清明節補假", short: "清明補假" },
+        "2026-05-01": { name: "勞動節", short: "勞動節" },
+        "2026-05-02": { name: "勞動節連假", short: "勞動連假" },
+        "2026-05-03": { name: "勞動節連假", short: "勞動連假" },
+        "2026-06-19": { name: "端午節", short: "端午節" },
+        "2026-06-20": { name: "端午節連假", short: "端午連假" },
+        "2026-06-21": { name: "端午節連假", short: "端午連假" },
+        "2026-09-25": { name: "中秋節", short: "中秋節" },
+        "2026-09-26": { name: "中秋教師連假", short: "中秋連假" },
+        "2026-09-27": { name: "中秋教師連假", short: "教師連假" },
+        "2026-09-28": { name: "教師節", short: "教師節" },
+        "2026-10-09": { name: "國慶日補假", short: "國慶補假" },
+        "2026-10-10": { name: "國慶日", short: "國慶日" },
+        "2026-10-11": { name: "國慶日連假", short: "國慶連假" },
+        "2026-10-24": { name: "光復節連假", short: "光復連假" },
+        "2026-10-25": { name: "臺灣光復節", short: "光復節" },
+        "2026-10-26": { name: "光復節補假", short: "光復補假" },
+        "2026-12-25": { name: "行憲紀念日", short: "行憲紀念" },
+        "2026-12-26": { name: "行憲紀念連假", short: "行憲連假" },
+        "2026-12-27": { name: "行憲紀念連假", short: "行憲連假" }
+      };
+
+      var SCHOOL_MILESTONES_2026 = {
+        "2026-01-24": "寒假開始",
+        "2026-02-23": "下學期開學日",
+        "2026-07-01": "暑假開始",
+        "2026-08-31": "新學期開學日"
+      };
+
+      function getVacationLabel(dateStr) {
+        if (dateStr >= "2026-01-24" && dateStr <= "2026-02-13") return "寒假";
+        if (dateStr >= "2026-07-01" && dateStr <= "2026-08-30") return "暑假";
+        return null;
+      }
+
+      /**
+       * 5. 2026 最新版作息任務資料
+       *    - 英文跟讀：20 分鐘
+       *    - 週日～週四：21:00 睡覺；18:00 後最多玩 1 小時平板（每次 20/30 分鐘，休息 10 分鐘）
+       *    - 週五～週六：22:00 睡覺；18:00 後最多玩 1 小時平板（每次 20/30 分鐘，休息 10 分鐘）
+       *    - 週六～週日：06:00–12:00 玩平板最多 2 小時、12:00–18:00 最多 1 小時（每次 20/30 分鐘，休息 10 分鐘）
+       */
+      var TABLET_TIMERS = [
+        { mins: 20, label: "📱 玩平板（20分鐘）", type: "play" },
+        { mins: 30, label: "📱 玩平板（30分鐘）", type: "play" },
+        { mins: 10, label: "☕ 平板休息（10分鐘）", type: "rest" }
+      ];
+
+      function buildDaySections(dayMode, dow) {
+        // dow: 0=週日, 1=週一, 2=週二, 3=週三, 4=週四, 5=週五, 6=週六
+        // 週五(5)、週六(6) 為 22:00 睡覺；週日(0)～週四(4) 為 21:00 睡覺
+        var isFriOrSat = (dow === 5 || dow === 6);
+        var bedtimeText = isFriOrSat ? "刷牙、22:00 上床睡覺" : "刷牙、21:00 上床睡覺";
+        var bedtimeSub = isFriOrSat ? "🌙 週五～週六作息：22:00 睡覺" : "🌙 週日～週四作息：21:00 睡覺";
+
+        if (dayMode === "school") {
+          return [
+            {
+              id: "s_sec1",
+              title: "🟠 早上出門前",
+              color: "amber",
+              items: [
+                { id: "s1", badge: "6:30", text: "起床、吃早餐", sub: "" },
+                { id: "s2", badge: "早餐後", text: "可以玩平板，等待出門", sub: "每次 20 或 30 分鐘，休息 10 分鐘", quickTimers: TABLET_TIMERS },
+                { id: "s3", badge: "出門", text: "準時出門上課", sub: "爸爸載 7:00 ／ 媽媽載 7:15" }
+              ]
+            },
+            {
+              id: "s_sec2",
+              title: "🟢 回家後要做的事",
+              color: "emerald",
+              items: [
+                { id: "s4", badge: "回家", text: "回家、拿出水壺與便當盒", sub: "" },
+                { id: "s5", badge: "吃飯", text: "專心吃飯", sub: "⚠️ 吃飯時不能玩平板" },
+                { id: "s6", badge: "洗澡", text: "洗澡", sub: "" }
+              ]
+            },
+            {
+              id: "s_sec3",
+              title: isFriOrSat ? "🔵 晚上 18:00–22:00（週五晚上）" : "🔵 晚上 18:00–21:00（週一～週四）",
+              color: "sky",
+              items: [
+                {
+                  id: "s7",
+                  badge: "18:00後",
+                  text: "玩平板（最多 1 小時）",
+                  sub: "每次可選 20 或 30 分鐘，每次休息 10 分鐘",
+                  quickTimers: TABLET_TIMERS
+                },
+                {
+                  id: "s8",
+                  badge: "英文",
+                  text: "跟讀英文 20 分鐘",
+                  sub: "",
+                  quickTimers: [{ mins: 20, label: "🗣️ 跟讀英文（20分鐘）", type: "play" }]
+                },
+                { id: "s9", badge: "聯絡簿", text: "拿聯絡簿、整理書包", sub: "" }
+              ]
+            },
+            {
+              id: "s_sec4",
+              title: "🟣 睡前自填與就寢",
+              color: "purple",
+              items: [
+                { id: "s10", badge: "自填", text: "自己填寫", sub: "自己填寫", isCustom: true },
+                { id: "s11", badge: isFriOrSat ? "22:00" : "21:00", text: bedtimeText, sub: bedtimeSub }
+              ]
+            }
+          ];
+        } else {
+          // 假日行程（週六、週日 / 國定假日）
+          var eveningItems = [
+            { id: "h8", badge: "晚餐", text: "吃飯", sub: "⚠️ 吃飯時不能玩平板" },
+            { id: "h9", badge: "洗澡", text: "洗澡", sub: "" },
+            {
+              id: "h10",
+              badge: "英文",
+              text: "跟讀英文 20 分鐘",
+              sub: "",
+              quickTimers: [{ mins: 20, label: "🗣️ 跟讀英文（20分鐘）", type: "play" }]
+            },
+            {
+              id: "h11",
+              badge: "18:00後",
+              text: "玩平板（最多 1 小時）",
+              sub: "每次可選 20 或 30 分鐘，每次休息 10 分鐘",
+              quickTimers: TABLET_TIMERS
+            }
+          ];
+          if (dow === 0) {
+            eveningItems.push({ id: "h_bag", badge: "準備", text: "整理書包、拿聯絡簿", sub: "準備明天上課" });
+          }
+          eveningItems.push({
+            id: "h12",
+            badge: isFriOrSat ? "22:00" : "21:00",
+            text: bedtimeText,
+            sub: bedtimeSub
+          });
+
+          return [
+            {
+              id: "h_sec1",
+              title: "🟠 早上 06:00–12:00",
+              color: "amber",
+              items: [
+                { id: "h1", badge: "1", text: "刷牙、洗臉、吃早餐", sub: "" },
+                {
+                  id: "h2",
+                  badge: "2",
+                  text: "英文閱讀 30 分鐘",
+                  sub: "",
+                  quickTimers: [{ mins: 30, label: "📖 英文閱讀（30分鐘）", type: "play" }]
+                },
+                {
+                  id: "h3",
+                  badge: "3",
+                  text: "最先完成作業",
+                  sub: "英文作業、安親班作業",
+                  quickTimers: [{ mins: 20, label: "✍️ 專心做作業（20分鐘）", type: "play" }]
+                },
+                {
+                  id: "h_tab_am",
+                  badge: "4",
+                  text: "玩平板（06:00–12:00 最多 2 小時）",
+                  sub: "每次可選 20 或 30 分鐘，每次休息 10 分鐘",
+                  quickTimers: TABLET_TIMERS
+                }
+              ]
+            },
+            {
+              id: "h_sec2",
+              title: "🟢 下午 12:00–18:00",
+              color: "emerald",
+              items: [
+                { id: "h4", badge: "1", text: "吃飯", sub: "⚠️ 吃飯時不能玩平板" },
+                {
+                  id: "h5",
+                  badge: "2",
+                  text: "睡午覺 30 分鐘",
+                  sub: "自己設鬧鐘",
+                  quickTimers: [{ mins: 30, label: "😴 睡午覺（30分鐘）", type: "play" }]
+                },
+                { id: "h6", badge: "3", text: "運動 1–2 小時", sub: "或跳繩 1200 下" },
+                {
+                  id: "h7",
+                  badge: "4",
+                  text: "玩平板（12:00–18:00 最多 1 小時）",
+                  sub: "每次可選 20 或 30 分鐘，每次休息 10 分鐘",
+                  quickTimers: TABLET_TIMERS
+                }
+              ]
+            },
+            {
+              id: "h_sec3",
+              title: isFriOrSat ? "🔵 晚上 18:00–22:00（週六晚上）" : "🔵 晚上 18:00–21:00（週日晚上）",
+              color: "sky",
+              items: eveningItems
+            }
+          ];
+        }
+      }
+
+      /**
+       * 6. iPad 多重容錯儲存引擎（localStorage + window.name + URL Hash + 內嵌快照）
+       */
+      var LOCAL_KEY = "kids_checklist_2026_pwa_v3";
+      var LEGACY_KEY = "kids_checklist_2026_pwa_v2";
+      var WEEKDAYS_ZH = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
+      var hasPersistentLocalStorage = false;
+
+      function detectStorageSupport() {
+        try {
+          var testKey = "__ipad_ls_test__";
+          window.localStorage.setItem(testKey, "1");
+          window.localStorage.removeItem(testKey);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      hasPersistentLocalStorage = detectStorageSupport();
+
+      function pad2(n) {
+        return n < 10 ? "0" + n : String(n);
+      }
+
+      function formatDateStr(d) {
+        return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+      }
+
+      function parseDateStr(str) {
+        var parts = str.split("-").map(Number);
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      function getToday2026Str() {
+        var now = new Date();
+        return now.getFullYear() === 2026 ? formatDateStr(now) : "2026-01-01";
+      }
+
+      var state = {
+        activeKidId: "kid_1",
+        kids: [
+          { id: "kid_1", name: "小朋友 1" },
+          { id: "kid_2", name: "小朋友 2" }
+        ],
+        vacationAsHoliday: false,
+        selectedDate: getToday2026Str(),
+        calendarMonth: Number(getToday2026Str().split("-")[1]) - 1,
+        activeTab: "daily",
+        records: {
+          kid_1: {},
+          kid_2: {}
+        }
+      };
+
+      function applyParsedState(parsed) {
+        if (!parsed || typeof parsed !== "object") return;
+        if (Array.isArray(parsed.kids) && parsed.kids.length > 0) state.kids = parsed.kids;
+        if (parsed.activeKidId) state.activeKidId = parsed.activeKidId;
+        if (typeof parsed.vacationAsHoliday === "boolean") state.vacationAsHoliday = parsed.vacationAsHoliday;
+        if (parsed.records && typeof parsed.records === "object") state.records = parsed.records;
+      }
+
+      function loadAllStateSources() {
+        // 來源 1：內嵌於 HTML 檔案中的進度快照
+        try {
+          var embEl = document.getElementById("embeddedStateScript");
+          if (embEl && embEl.textContent && embEl.textContent.trim() !== "null") {
+            applyParsedState(JSON.parse(embEl.textContent));
+          }
+        } catch (e) {}
+
+        // 來源 2：localStorage（同時相容舊版 key 的小朋友名字）
+        if (hasPersistentLocalStorage) {
+          try {
+            var legacySaved = window.localStorage.getItem(LEGACY_KEY);
+            if (legacySaved) {
+              var legParsed = JSON.parse(legacySaved);
+              if (Array.isArray(legParsed.kids) && legParsed.kids.length > 0) state.kids = legParsed.kids;
+            }
+            var saved = window.localStorage.getItem(LOCAL_KEY);
+            if (saved) applyParsedState(JSON.parse(saved));
+          } catch (e) {}
+        }
+
+        // 來源 3：window.name
+        try {
+          if (window.name && window.name.indexOf("KIDS2026:") === 0) {
+            applyParsedState(JSON.parse(window.name.slice(9)));
+          }
+        } catch (e) {}
+
+        // 來源 4：URL Hash
+        try {
+          if (window.location.hash && window.location.hash.indexOf("#s=") === 0) {
+            var decoded = decodeURIComponent(window.location.hash.slice(3));
+            applyParsedState(JSON.parse(decoded));
+          }
+        } catch (e) {}
+
+        if (!state.kids.some(function (k) { return k.id === state.activeKidId; })) {
+          state.activeKidId = state.kids[0].id;
+        }
+      }
+
+      function persistState() {
+        var payload = {
+          activeKidId: state.activeKidId,
+          kids: state.kids,
+          vacationAsHoliday: state.vacationAsHoliday,
+          records: state.records
+        };
+        var jsonStr = JSON.stringify(payload);
+
+        if (hasPersistentLocalStorage) {
+          try {
+            window.localStorage.setItem(LOCAL_KEY, jsonStr);
+          } catch (e) {}
+        }
+
+        try {
+          window.name = "KIDS2026:" + jsonStr;
+        } catch (e) {}
+
+        if (!hasPersistentLocalStorage) {
+          try {
+            if (window.history && window.history.replaceState) {
+              window.history.replaceState(null, "", "#s=" + encodeURIComponent(jsonStr));
+            }
+          } catch (e) {}
+        }
+      }
+
+      function updateStorageModeBanner() {
+        var pill = document.getElementById("storageStatusPill");
+        var txt = document.getElementById("storageStatusText");
+        var noticeBar = document.getElementById("ipadFileNoticeBar");
+
+        if (hasPersistentLocalStorage) {
+          pill.classList.remove("preview-mode");
+          txt.textContent = "iPad 純離線・本機自動儲存";
+          noticeBar.classList.add("hidden");
+        } else {
+          pill.classList.add("preview-mode");
+          txt.textContent = "iPad 檔案直接開啟模式";
+          noticeBar.classList.remove("hidden");
+        }
+      }
+
+      function exportSelfContainedHtmlFile() {
+        try {
+          var embEl = document.getElementById("embeddedStateScript");
+          var payload = {
+            activeKidId: state.activeKidId,
+            kids: state.kids,
+            vacationAsHoliday: state.vacationAsHoliday,
+            records: state.records
+          };
+          embEl.textContent = JSON.stringify(payload);
+
+          var fullHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+          var blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "2026行動表_進度已存_" + state.selectedDate + ".html";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast("已下載含最新進度的 HTML 檔！", "💾");
+        } catch (e) {
+          showToast("匯出失敗，請改用 JSON 備份", "⚠️");
+        }
+      }
+
+      function getKidDayRecord(kidId, dateStr) {
+        if (!state.records[kidId]) state.records[kidId] = {};
+        if (!state.records[kidId][dateStr]) {
+          state.records[kidId][dateStr] = { checks: {}, customText: "", modeOverride: null };
+        }
+        return state.records[kidId][dateStr];
+      }
+
+      function getDefaultMode(dateStr) {
+        var d = parseDateStr(dateStr);
+        var dow = d.getDay();
+        if (dow === 0 || dow === 6) return "holiday";
+        if (HOLIDAYS_2026[dateStr]) return "holiday";
+        if (state.vacationAsHoliday && getVacationLabel(dateStr)) return "holiday";
+        return "school";
+      }
+
+      function getEffectiveMode(kidId, dateStr) {
+        var rec = state.records[kidId] && state.records[kidId][dateStr];
+        if (rec && (rec.modeOverride === "school" || rec.modeOverride === "holiday")) {
+          return rec.modeOverride;
+        }
+        return getDefaultMode(dateStr);
+      }
+
+      function getDayStats(kidId, dateStr) {
+        var mode = getEffectiveMode(kidId, dateStr);
+        var dow = parseDateStr(dateStr).getDay();
+        var sections = buildDaySections(mode, dow);
+        var rec = (state.records[kidId] && state.records[kidId][dateStr]) || { checks: {} };
+        var total = 0;
+        var done = 0;
+        sections.forEach(function (sec) {
+          sec.items.forEach(function (it) {
+            total++;
+            if (rec.checks && rec.checks[it.id]) done++;
+          });
+        });
+        var pct = total === 0 ? 0 : Math.round((done / total) * 100);
+        return { total: total, done: done, pct: pct, isAllDone: total > 0 && done === total, mode: mode, sections: sections };
+      }
+
+      /**
+       * 7. Toast 提示與確認彈窗
+       */
+      var toastTimer = null;
+      function showToast(msg, icon) {
+        var bubble = document.getElementById("toastBubble");
+        document.getElementById("toastIcon").textContent = icon || "✨";
+        document.getElementById("toastMsg").textContent = msg;
+        bubble.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          bubble.classList.remove("show");
+        }, 2500);
+      }
+
+      var confirmCallback = null;
+      function openConfirmModal(title, desc, icon, onConfirm) {
+        document.getElementById("confirmModalTitle").textContent = title;
+        document.getElementById("confirmModalDesc").textContent = desc;
+        document.getElementById("confirmModalIcon").textContent = icon;
+        confirmCallback = onConfirm;
+        document.getElementById("customConfirmModal").classList.remove("hidden");
+      }
+
+      /**
+       * 8. 倒數計時器（同時連動浮動計時條與計時分頁）
+       */
+      var timerLeftSec = 20 * 60;
+      var timerBaseSec = 20 * 60;
+      var timerCurrentTitle = "📱 玩平板（20分鐘）";
+      var timerHandle = null;
+      var timerActive = false;
+
+      function formatClock(sec) {
+        return pad2(Math.floor(sec / 60)) + ":" + pad2(sec % 60);
+      }
+
+      function syncTimerDisplay() {
+        var clockStr = formatClock(timerLeftSec);
+        document.getElementById("mainTimerDisplay").textContent = clockStr;
+        document.getElementById("mainTimerToggleBtn").textContent = timerActive ? "⏸ 暫停倒數" : "▶ 開始倒數";
+        document.getElementById("timerStatusBadge").textContent = timerActive ? "計時進行中..." : "準備就緒";
+
+        document.getElementById("ftClock").textContent = clockStr;
+        document.getElementById("ftLabel").textContent = timerCurrentTitle;
+        document.getElementById("ftToggleBtn").textContent = timerActive ? "⏸ 暫停" : "▶ 繼續";
+      }
+
+      function startQuickTimerFromTask(mins, label) {
+        clearInterval(timerHandle);
+        timerActive = false;
+        timerBaseSec = mins * 60;
+        timerLeftSec = timerBaseSec;
+        timerCurrentTitle = label;
+        document.getElementById("mainTimerLabel").textContent = label;
+        document.getElementById("floatingTimerBar").classList.remove("hidden");
+        toggleTimerRun();
+        showToast("已啟動計時：" + label, "⏱️");
+      }
+
+      function toggleTimerRun() {
+        if (timerActive) {
+          clearInterval(timerHandle);
+          timerActive = false;
+          syncTimerDisplay();
+        } else {
+          if (timerLeftSec <= 0) timerLeftSec = timerBaseSec;
+          timerActive = true;
+          syncTimerDisplay();
+          timerHandle = setInterval(function () {
+            timerLeftSec--;
+            syncTimerDisplay();
+            if (timerLeftSec <= 0) {
+              clearInterval(timerHandle);
+              timerActive = false;
+              syncTimerDisplay();
+              playChime(true);
+              if (timerBaseSec === 20 * 60 || timerBaseSec === 30 * 60) {
+                showToast("⏰ 時間到囉！請按「☕ 休息10分」讓眼睛休息！", "⏰");
+              } else {
+                showToast("⏰ 計時時間到囉！", "⏰");
+              }
+            }
+          }, 1000);
+        }
+      }
+
+      /**
+       * 9. 小朋友人名輸入彈窗邏輯
+       */
+      function openRenameKidsModal() {
+        var container = document.getElementById("modalKidsInputsList");
+        container.innerHTML = "";
+        state.kids.forEach(function (kid, idx) {
+          var wrap = document.createElement("div");
+          wrap.style.cssText = "display:flex; align-items:center; gap:10px; background:#FFFBEB; padding:10px; border-radius:15px; border:1.5px solid #FDE68A;";
+
+          var tag = document.createElement("span");
+          tag.style.cssText = "font-size:13px; font-weight:900; color:#92400E; white-space:nowrap;";
+          tag.textContent = "第 " + (idx + 1) + " 位：";
+          wrap.appendChild(tag);
+
+          var inp = document.createElement("input");
+          inp.type = "text";
+          inp.value = kid.name;
+          inp.placeholder = "請輸入小朋友人名...";
+          inp.maxLength = 12;
+          inp.style.cssText = "flex:1; min-height:46px; background:#FFFFFF; border:2px solid #FBBF24; border-radius:12px; padding:6px 12px; font-size:16px; font-weight:900; color:#1E293B; outline:none;";
+          inp.addEventListener("focus", function () {
+            if (inp.value === "小朋友 1" || inp.value === "小朋友 2") {
+              inp.select();
+            }
+          });
+          inp.addEventListener("input", function (e) {
+            kid.name = e.target.value.trim() || ("小朋友 " + (idx + 1));
+            persistState();
+            renderKidTabs();
+            if (state.activeTab === "tools") renderToolsView();
+          });
+          wrap.appendChild(inp);
+          container.appendChild(wrap);
+        });
+        document.getElementById("renameKidsModal").classList.remove("hidden");
+      }
+
+      /**
+       * 10. 畫面渲染引擎
+       */
+      function renderAll() {
+        renderKidTabs();
+        renderHeaderStats();
+        if (state.activeTab === "daily") renderDailyView();
+        if (state.activeTab === "weekly") renderWeeklyView();
+        if (state.activeTab === "calendar") renderCalendarView();
+        if (state.activeTab === "tools") renderToolsView();
+      }
+
+      function renderKidTabs() {
+        var container = document.getElementById("kidTabsContainer");
+        container.innerHTML = "";
+        state.kids.forEach(function (kid) {
+          var isSelected = kid.id === state.activeKidId;
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "kid-tab-btn" + (isSelected ? " active" : "");
+          btn.innerHTML = "<span>" + (isSelected ? "🧒" : "👤") + "</span><span>" + escapeHtml(kid.name) + "</span>";
+          btn.onclick = function () {
+            state.activeKidId = kid.id;
+            persistState();
+            renderAll();
+          };
+          container.appendChild(btn);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderHeaderStats() {
+        var dateStr = state.selectedDate;
+        var stats = getDayStats(state.activeKidId, dateStr);
+        document.getElementById("headerDayProgress").textContent = stats.done + "/" + stats.total;
+
+        var parts = dateStr.split("-").map(Number);
+        var y = parts[0];
+        var m = parts[1];
+        var daysInM = new Date(y, m, 0).getDate();
+        var stars = 0;
+        for (var d = 1; d <= daysInM; d++) {
+          var dStr = y + "-" + pad2(m) + "-" + pad2(d);
+          if (getDayStats(state.activeKidId, dStr).isAllDone) stars++;
+        }
+        document.getElementById("headerMonthStars").textContent = stars;
+      }
+
+      function renderDailyView() {
+        var dateStr = state.selectedDate;
+        var dObj = parseDateStr(dateStr);
+        var dow = dObj.getDay();
+        var dowStr = WEEKDAYS_ZH[dow];
+        document.getElementById("selectedDateDisplay").textContent = dateStr.replace(/-/g, "/") + "（" + dowStr + "）";
+        document.getElementById("nativeDatePicker").value = dateStr;
+
+        var isFriOrSat = (dow === 5 || dow === 6);
+        var badgesRow = document.getElementById("dateBadgesRow");
+        badgesRow.innerHTML = "";
+        if (dateStr === getToday2026Str()) {
+          badgesRow.innerHTML += '<span class="tag-pill tag-today">今天</span>';
+        }
+        badgesRow.innerHTML += '<span class="tag-pill tag-bedtime">🌙 ' + (isFriOrSat ? '22:00 睡覺' : '21:00 睡覺') + '</span>';
+        if (HOLIDAYS_2026[dateStr]) {
+          badgesRow.innerHTML += '<span class="tag-pill tag-holiday">🎌 ' + escapeHtml(HOLIDAYS_2026[dateStr].name) + '</span>';
+        }
+        var vac = getVacationLabel(dateStr);
+        if (vac) {
+          badgesRow.innerHTML += '<span class="tag-pill tag-vacation">🏖️ ' + escapeHtml(vac) + '</span>';
+        }
+        if (SCHOOL_MILESTONES_2026[dateStr]) {
+          badgesRow.innerHTML += '<span class="tag-pill tag-milestone">🏫 ' + escapeHtml(SCHOOL_MILESTONES_2026[dateStr]) + '</span>';
+        }
+
+        var stats = getDayStats(state.activeKidId, dateStr);
+        document.getElementById("dailyProgressLabel").textContent = stats.pct + "% (" + stats.done + " / " + stats.total + " 項)";
+        document.getElementById("dailyProgressBar").style.width = stats.pct + "%";
+
+        var btnSchool = document.getElementById("btnModeSchool");
+        var btnHoliday = document.getElementById("btnModeHoliday");
+        btnSchool.className = "mode-btn" + (stats.mode === "school" ? " active-school" : "");
+        btnHoliday.className = "mode-btn" + (stats.mode === "holiday" ? " active-holiday" : "");
+
+        var container = document.getElementById("dailySectionsContainer");
+        container.innerHTML = "";
+        var record = getKidDayRecord(state.activeKidId, dateStr);
+
+        stats.sections.forEach(function (sec) {
+          var card = document.createElement("div");
+          card.className = "section-card theme-" + sec.color;
+
+          var header = document.createElement("div");
+          header.className = "section-header";
+          header.textContent = sec.title;
+          card.appendChild(header);
+
+          var body = document.createElement("div");
+          body.className = "section-body";
+
+          sec.items.forEach(function (item) {
+            var checked = Boolean(record.checks[item.id]);
+            var row = document.createElement("div");
+            row.className = "task-row" + (checked ? " is-checked" : "");
+
+            row.addEventListener("click", function (e) {
+              if (e.target.closest("input") || e.target.closest(".quick-timer-btn")) return;
+              toggleCheck(state.activeKidId, dateStr, item.id);
+            });
+
+            var left = document.createElement("div");
+            left.className = "task-left";
+
+            var badge = document.createElement("span");
+            badge.className = "item-badge";
+            badge.textContent = item.badge;
+            left.appendChild(badge);
+
+            var textBox = document.createElement("div");
+            textBox.className = "task-content";
+
+            if (item.isCustom) {
+              var inp = document.createElement("input");
+              inp.type = "text";
+              inp.value = record.customText || "";
+              inp.placeholder = "自己填寫睡前要做的事...";
+              inp.className = "custom-task-input" + (checked ? " is-checked" : "");
+              inp.addEventListener("input", function (e) {
+                record.customText = e.target.value;
+                persistState();
+              });
+              textBox.appendChild(inp);
+
+              var hint = document.createElement("div");
+              hint.className = "custom-hint";
+              hint.textContent = "✍️ 自己填寫（輸入即自動儲存）";
+              textBox.appendChild(hint);
+            } else {
+              var titleEl = document.createElement("div");
+              titleEl.className = "task-title";
+              titleEl.textContent = item.text;
+              textBox.appendChild(titleEl);
+
+              if (item.sub) {
+                var subEl = document.createElement("div");
+                subEl.className = "task-sub" + (item.sub.indexOf("⚠️") !== -1 ? " warn" : "");
+                subEl.textContent = item.sub;
+                textBox.appendChild(subEl);
+              }
+
+              if (item.quickTimers && item.quickTimers.length > 0) {
+                var timersWrap = document.createElement("div");
+                timersWrap.className = "quick-timers-wrap";
+                item.quickTimers.forEach(function (qt) {
+                  var tBtn = document.createElement("button");
+                  tBtn.type = "button";
+                  tBtn.className = "quick-timer-btn" + (qt.type === "rest" ? " rest-btn" : "");
+                  tBtn.innerHTML = "<span>" + (qt.type === "rest" ? "☕" : "⏱️") + "</span><span>" +
+                    (qt.type === "rest" ? "休息 " + qt.mins + " 分鐘" : "計時 " + qt.mins + " 分鐘") + "</span>";
+                  tBtn.onclick = function () {
+                    startQuickTimerFromTask(qt.mins, qt.label);
+                  };
+                  timersWrap.appendChild(tBtn);
+                });
+                textBox.appendChild(timersWrap);
+              }
+            }
+
+            left.appendChild(textBox);
+            row.appendChild(left);
+
+            var checkBtn = document.createElement("button");
+            checkBtn.type = "button";
+            checkBtn.setAttribute("aria-label", "打勾 " + item.text);
+            checkBtn.className = "check-circle-btn" + (checked ? " is-checked" : "");
+            checkBtn.textContent = "✓";
+            row.appendChild(checkBtn);
+
+            body.appendChild(row);
+          });
+
+          card.appendChild(body);
+          container.appendChild(card);
+        });
+
+        // 底部星星獎勵卡
+        var starCard = document.getElementById("dailyStarCard");
+        var starSym = document.getElementById("dailyStarSymbol");
+        var starHead = document.getElementById("dailyStarHeading");
+        var starDesc = document.getElementById("dailyStarDesc");
+        var replayBtn = document.getElementById("btnReplayConfetti");
+
+        if (stats.isAllDone) {
+          starCard.classList.add("all-done");
+          starSym.textContent = "⭐";
+          starSym.classList.add("star-earned");
+          starHead.textContent = "太棒了！今天全部做完，獲得一顆星！";
+          starDesc.textContent = "全部 " + stats.total + " 項都完成打勾囉！";
+          replayBtn.classList.remove("hidden");
+        } else {
+          starCard.classList.remove("all-done");
+          starSym.textContent = "☆";
+          starSym.classList.remove("star-earned");
+          starHead.textContent = "今天全部做完，畫一顆星！";
+          starDesc.textContent = "已完成 " + stats.done + "/" + stats.total + " 項，加油！";
+          replayBtn.classList.add("hidden");
+        }
+      }
+
+      function toggleCheck(kidId, dateStr, itemId) {
+        var prev = getDayStats(kidId, dateStr);
+        var rec = getKidDayRecord(kidId, dateStr);
+        rec.checks[itemId] = !rec.checks[itemId];
+        persistState();
+
+        var next = getDayStats(kidId, dateStr);
+        if (rec.checks[itemId]) {
+          if (!prev.isAllDone && next.isAllDone) {
+            playChime(true);
+            fireConfetti();
+            showToast("恭喜完成全部任務！獲得一顆大星星 ⭐", "⭐");
+          } else {
+            playChime(false);
+          }
+        }
+        renderAll();
+      }
+
+      // 分頁 2：本週總表
+      function renderWeeklyView() {
+        var sel = parseDateStr(state.selectedDate);
+        var dow = sel.getDay();
+        var diff = dow === 0 ? -6 : 1 - dow;
+        var mon = new Date(sel);
+        mon.setDate(sel.getDate() + diff);
+
+        var weekDates = [];
+        for (var i = 0; i < 7; i++) {
+          var d = new Date(mon);
+          d.setDate(mon.getDate() + i);
+          weekDates.push(formatDateStr(d));
+        }
+
+        var rangeStr = weekDates[0].replace(/-/g, "/") + "（週一）～ " + weekDates[6].replace(/-/g, "/") + "（週日）";
+        document.getElementById("weeklyDateRangeLabel").textContent = rangeStr;
+        document.getElementById("printWeekText").textContent = rangeStr;
+        var activeKid = state.kids.find(function (k) { return k.id === state.activeKidId; });
+        document.getElementById("printKidName").textContent = activeKid ? activeKid.name : "";
+
+        var weekdaySections = [
+          {
+            title: "🟠 早上出門前",
+            items: [
+              { id: "s1", badge: "6:30", text: "起床、吃早餐", sub: "" },
+              { id: "s2", badge: "早餐後", text: "玩平板等待出門（每次20/30分・休10分）", sub: "" },
+              { id: "s3", badge: "出門", text: "準時出門上課（爸7:00／媽7:15）", sub: "" }
+            ]
+          },
+          {
+            title: "🟢 回家後要做的事",
+            items: [
+              { id: "s4", badge: "回家", text: "回家、拿出水壺與便當盒", sub: "" },
+              { id: "s5", badge: "吃飯", text: "專心吃飯（吃飯不能玩平板）", sub: "" },
+              { id: "s6", badge: "洗澡", text: "洗澡", sub: "" }
+            ]
+          },
+          {
+            title: "🔵 晚上 18:00 後與就寢",
+            items: [
+              { id: "s7", badge: "18:00後", text: "玩平板最多1小時（每次20/30分・休10分）", sub: "" },
+              { id: "s8", badge: "英文", text: "跟讀英文 20 分鐘", sub: "" },
+              { id: "s9", badge: "聯絡簿", text: "拿聯絡簿、整理書包", sub: "" },
+              { id: "s10", badge: "自填", text: "自己填寫", sub: "" },
+              { id: "s11", badge: "睡覺", text: "刷牙上床睡覺（週一~四 21:00／週五 22:00）", sub: "" }
+            ]
+          }
+        ];
+
+        var weekendSections = [
+          {
+            title: "🟠 早上 06:00–12:00",
+            items: [
+              { id: "h1", badge: "1", text: "刷牙、洗臉、吃早餐", sub: "" },
+              { id: "h2", badge: "2", text: "英文閱讀 30 分鐘", sub: "" },
+              { id: "h3", badge: "3", text: "最先完成作業", sub: "" },
+              { id: "h_tab_am", badge: "4", text: "玩平板最多2小時（每次20/30分・休10分）", sub: "" }
+            ]
+          },
+          {
+            title: "🟢 下午 12:00–18:00",
+            items: [
+              { id: "h4", badge: "1", text: "吃飯（吃飯不能玩平板）", sub: "" },
+              { id: "h5", badge: "2", text: "睡午覺 30 分鐘", sub: "" },
+              { id: "h6", badge: "3", text: "運動 1–2 小時（或跳繩 1200 下）", sub: "" },
+              { id: "h7", badge: "4", text: "玩平板最多1小時（每次20/30分・休10分）", sub: "" }
+            ]
+          },
+          {
+            title: "🔵 晚上 18:00 後與就寢",
+            items: [
+              { id: "h8", badge: "1", text: "吃飯（吃飯不能玩平板）", sub: "" },
+              { id: "h9", badge: "2", text: "洗澡", sub: "" },
+              { id: "h10", badge: "3", text: "跟讀英文 20 分鐘", sub: "" },
+              { id: "h11", badge: "4", text: "18:00後玩平板最多1小時（每次20/30分・休10分）", sub: "" },
+              { id: "h12", badge: "5", text: "刷牙睡覺（週六 22:00／週日 21:00）", sub: "" }
+            ]
+          }
+        ];
+
+        renderMatrix(document.getElementById("tableWeekdays"), weekdaySections, weekDates.slice(0, 5), ["週一", "週二", "週三", "週四", "週五"]);
+        renderMatrix(document.getElementById("tableWeekend"), weekendSections, weekDates.slice(5, 7), ["週六", "週日"]);
+      }
+
+      function renderMatrix(tableEl, sections, dates, labels) {
+        tableEl.innerHTML = "";
+        var thead = document.createElement("thead");
+        var hRow = document.createElement("tr");
+        hRow.innerHTML = '<th style="text-align:left; padding-left:10px;">要做的事</th>';
+        dates.forEach(function (dStr, i) {
+          var is2026 = dStr.indexOf("2026-") === 0;
+          var isSel = dStr === state.selectedDate;
+          hRow.innerHTML += '<th class="' + (isSel ? "is-sel-day" : "") + '" style="text-align:center; border-left:1px solid #E2E8F0;">' +
+            '<div>' + labels[i] + '</div>' +
+            '<div style="font-size:11px; color:' + (is2026 ? "#64748B" : "#CBD5E1") + ';">' + dStr.slice(5).replace("-", "/") + '</div>' +
+            '</th>';
+        });
+        thead.appendChild(hRow);
+        tableEl.appendChild(thead);
+
+        var tbody = document.createElement("tbody");
+        sections.forEach(function (sec) {
+          var sTr = document.createElement("tr");
+          sTr.className = "matrix-sec-row";
+          sTr.innerHTML = '<td colspan="' + (dates.length + 1) + '">' + escapeHtml(sec.title) + '</td>';
+          tbody.appendChild(sTr);
+
+          sec.items.forEach(function (it) {
+            var tr = document.createElement("tr");
+            var nameTd = document.createElement("td");
+            nameTd.style.paddingLeft = "10px";
+            nameTd.style.fontWeight = "800";
+            nameTd.innerHTML = '<span style="padding:2px 6px; border-radius:6px; background:#E2E8F0; color:#334155; font-size:11px; font-weight:900; margin-right:5px;">' +
+              escapeHtml(it.badge) + '</span>' + escapeHtml(it.text);
+            tr.appendChild(nameTd);
+
+            dates.forEach(function (dStr) {
+              var td = document.createElement("td");
+              td.style.textAlign = "center";
+              td.style.borderLeft = "1px solid #E2E8F0";
+              if (dStr.indexOf("2026-") !== 0) {
+                td.innerHTML = '<span style="color:#CBD5E1;">-</span>';
+              } else {
+                var checked = Boolean(getKidDayRecord(state.activeKidId, dStr).checks[it.id]);
+                var btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "matrix-check-btn" + (checked ? " is-checked" : "");
+                btn.textContent = "✓";
+                btn.onclick = function () {
+                  toggleCheck(state.activeKidId, dStr, it.id);
+                };
+                td.appendChild(btn);
+              }
+              tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+          });
+        });
+
+        var starTr = document.createElement("tr");
+        starTr.style.background = "#FEF9C3";
+        starTr.style.fontWeight = "900";
+        starTr.innerHTML = '<td style="padding:10px; color:#78350F; font-size:12.5px;">⭐ 今天全部做完，畫一顆星</td>';
+        dates.forEach(function (dStr) {
+          var td = document.createElement("td");
+          td.style.textAlign = "center";
+          td.style.borderLeft = "1px solid #FDE68A";
+          td.style.fontSize = "20px";
+          td.textContent = dStr.indexOf("2026-") !== 0 ? "-" : (getDayStats(state.activeKidId, dStr).isAllDone ? "⭐" : "☆");
+          starTr.appendChild(td);
+        });
+        tbody.appendChild(starTr);
+        tableEl.appendChild(tbody);
+      }
+
+      // 分頁 3：星星月曆
+      function renderCalendarView() {
+        var y = 2026;
+        var m = state.calendarMonth;
+        document.getElementById("calMonthSelect").value = String(m);
+
+        var firstDow = new Date(y, m, 1).getDay();
+        var daysInMonth = new Date(y, m + 1, 0).getDate();
+        var todayStr = getToday2026Str();
+
+        var grid = document.getElementById("calendarGridContainer");
+        grid.innerHTML = "";
+
+        for (var i = 0; i < firstDow; i++) {
+          var blank = document.createElement("div");
+          blank.style.minHeight = "68px";
+          blank.style.borderRadius = "15px";
+          blank.style.background = "rgba(241, 245, 249, 0.6)";
+          grid.appendChild(blank);
+        }
+
+        var monthStars = 0;
+        var notes = [];
+
+        for (var d = 1; d <= daysInMonth; d++) {
+          var dStr = y + "-" + pad2(m + 1) + "-" + pad2(d);
+          var dow = new Date(y, m, d).getDay();
+          var hol = HOLIDAYS_2026[dStr];
+          var vac = getVacationLabel(dStr);
+          var mile = SCHOOL_MILESTONES_2026[dStr];
+          var stats = getDayStats(state.activeKidId, dStr);
+
+          if (stats.isAllDone) monthStars++;
+          if (hol) notes.push({ d: d, label: hol.name });
+          if (mile) notes.push({ d: d, label: mile });
+
+          var isSel = dStr === state.selectedDate;
+          var isToday = dStr === todayStr;
+
+          var cellClass = "cal-cell";
+          if (stats.mode === "holiday") cellClass += " is-holiday";
+          else if (vac && !hol && dow !== 0 && dow !== 6) cellClass += " is-vacation";
+          if (isSel) cellClass += " is-selected";
+
+          var cell = document.createElement("button");
+          cell.type = "button";
+          cell.className = cellClass;
+          (function (targetDate) {
+            cell.onclick = function () {
+              state.selectedDate = targetDate;
+              switchBottomTab("daily");
+            };
+          })(dStr);
+
+          var numClass = "cal-day-num" + (dow === 0 || dow === 6 || hol ? " red" : "") + (isToday ? " today-pill" : "");
+          var subText = hol ? hol.short : (mile || vac || (stats.mode === "holiday" ? "假日" : "上課"));
+          var subColor = hol ? "#E11D48" : (mile || vac ? "#4F46E5" : "#64748B");
+
+          cell.innerHTML =
+            '<div class="cal-cell-top">' +
+              '<span class="' + numClass + '">' + d + '</span>' +
+              '<span style="font-size:14px;">' + (stats.isAllDone ? "⭐" : (stats.done > 0 ? "🟢" : "")) + '</span>' +
+            '</div>' +
+            '<div class="cal-cell-label" style="color:' + subColor + ';">' + escapeHtml(subText) + '</div>';
+
+          grid.appendChild(cell);
+        }
+
+        document.getElementById("calMonthStats").textContent = "本月已累積 " + monthStars + " 顆星星 ⭐";
+
+        var listEl = document.getElementById("calendarHolidaysList");
+        if (notes.length === 0) {
+          listEl.innerHTML = '<div style="color:#64748B; font-weight:700;">本月無國定連假，規律上學加油！</div>';
+        } else {
+          listEl.innerHTML = notes.map(function (n) {
+            return '<div style="display:flex; justify-content:space-between; background:#FFFFFF; padding:7px 10px; border-radius:10px; border:1px solid #FDE68A;">' +
+              '<span style="font-weight:900; color:#78350F;">' + (m + 1) + '月' + n.d + '日</span>' +
+              '<span style="font-weight:800; color:#E11D48;">' + escapeHtml(n.label) + '</span>' +
+              '</div>';
+          }).join("");
+        }
+      }
+
+      // 分頁 4：計時與設定
+      function renderToolsView() {
+        document.getElementById("settingsVacationToggle").checked = state.vacationAsHoliday;
+
+        var list = document.getElementById("kidsManageList");
+        list.innerHTML = "";
+        state.kids.forEach(function (kid, idx) {
+          var row = document.createElement("div");
+          row.style.cssText = "display:flex; align-items:center; gap:8px; background:#FFFBEB; padding:8px; border-radius:14px; border:1.5px solid #FDE68A;";
+
+          var label = document.createElement("span");
+          label.style.cssText = "font-size:12.5px; font-weight:900; color:#92400E; padding-left:4px; white-space:nowrap;";
+          label.textContent = "#" + (idx + 1);
+          row.appendChild(label);
+
+          var inp = document.createElement("input");
+          inp.type = "text";
+          inp.value = kid.name;
+          inp.placeholder = "請輸入小朋友人名...";
+          inp.maxLength = 12;
+          inp.style.cssText = "flex:1; min-height:44px; background:#FFFFFF; border:1.5px solid #FCD34D; border-radius:11px; padding:4px 10px; font-size:16px; font-weight:900; color:#1E293B; outline:none;";
+          inp.addEventListener("input", function (e) {
+            kid.name = e.target.value.trim() || ("小朋友 " + (idx + 1));
+            persistState();
+            renderKidTabs();
+          });
+          row.appendChild(inp);
+
+          if (state.kids.length > 1) {
+            var delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.style.cssText = "min-width:54px; min-height:44px; border-radius:11px; background:#FFE4E6; color:#E11D48; font-weight:900; font-size:13.5px;";
+            delBtn.textContent = "刪除";
+            delBtn.onclick = function () {
+              openConfirmModal("確定要刪除「" + kid.name + "」嗎？", "刪除後該小朋友的勾選紀錄將一併移除。", "🗑️", function () {
+                state.kids = state.kids.filter(function (k) { return k.id !== kid.id; });
+                delete state.records[kid.id];
+                if (state.activeKidId === kid.id) state.activeKidId = state.kids[0].id;
+                persistState();
+                renderAll();
+                showToast("已刪除小朋友名單", "🗑️");
+              });
+            };
+            row.appendChild(delBtn);
+          }
+          list.appendChild(row);
+        });
+      }
+
+      function switchBottomTab(tabName) {
+        state.activeTab = tabName;
+        ["daily", "weekly", "calendar", "tools"].forEach(function (t) {
+          var sec = document.getElementById("view" + t.charAt(0).toUpperCase() + t.slice(1));
+          if (t === tabName) sec.classList.remove("hidden");
+          else sec.classList.add("hidden");
+        });
+
+        document.querySelectorAll(".nav-tab-btn").forEach(function (btn) {
+          if (btn.getAttribute("data-tab") === tabName) {
+            btn.classList.add("active");
+          } else {
+            btn.classList.remove("active");
+          }
+        });
+
+        renderAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      /**
+       * 11. 事件綁定與啟動
+       */
+      function bindEvents() {
+        document.querySelectorAll(".nav-tab-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            switchBottomTab(btn.getAttribute("data-tab"));
+          });
+        });
+
+        // 頂部快速改名字按鈕
+        document.getElementById("openRenameKidsBtn").addEventListener("click", openRenameKidsModal);
+        document.getElementById("closeRenameKidsBtn").addEventListener("click", function () {
+          document.getElementById("renameKidsModal").classList.add("hidden");
+          renderAll();
+        });
+        document.getElementById("doneRenameKidsBtn").addEventListener("click", function () {
+          document.getElementById("renameKidsModal").classList.add("hidden");
+          persistState();
+          renderAll();
+          showToast("已更新小朋友名字！", "✅");
+        });
+
+        document.getElementById("prevDayBtn").addEventListener("click", function () {
+          var d = parseDateStr(state.selectedDate);
+          d.setDate(d.getDate() - 1);
+          if (d.getFullYear() === 2026) {
+            state.selectedDate = formatDateStr(d);
+            state.calendarMonth = d.getMonth();
+            renderAll();
+          }
+        });
+
+        document.getElementById("nextDayBtn").addEventListener("click", function () {
+          var d = parseDateStr(state.selectedDate);
+          d.setDate(d.getDate() + 1);
+          if (d.getFullYear() === 2026) {
+            state.selectedDate = formatDateStr(d);
+            state.calendarMonth = d.getMonth();
+            renderAll();
+          }
+        });
+
+        document.getElementById("nativeDatePicker").addEventListener("change", function (e) {
+          if (e.target.value && e.target.value.indexOf("2026-") === 0) {
+            state.selectedDate = e.target.value;
+            state.calendarMonth = Number(e.target.value.split("-")[1]) - 1;
+            renderAll();
+          }
+        });
+
+        document.getElementById("btnBackToday").addEventListener("click", function () {
+          state.selectedDate = getToday2026Str();
+          state.calendarMonth = Number(state.selectedDate.split("-")[1]) - 1;
+          renderAll();
+          showToast("已回到今天", "📅");
+        });
+
+        document.getElementById("btnModeSchool").addEventListener("click", function () {
+          var rec = getKidDayRecord(state.activeKidId, state.selectedDate);
+          rec.modeOverride = getDefaultMode(state.selectedDate) === "school" ? null : "school";
+          persistState();
+          renderAll();
+          showToast("已切換為平日行程", "🏫");
+        });
+
+        document.getElementById("btnModeHoliday").addEventListener("click", function () {
+          var rec = getKidDayRecord(state.activeKidId, state.selectedDate);
+          rec.modeOverride = getDefaultMode(state.selectedDate) === "holiday" ? null : "holiday";
+          persistState();
+          renderAll();
+          showToast("已切換為假日行程", "🌈");
+        });
+
+        document.getElementById("btnClearDay").addEventListener("click", function () {
+          openConfirmModal("清空這天的勾選嗎？", "清空後這天的打勾紀錄會歸零喔！", "🧹", function () {
+            var rec = getKidDayRecord(state.activeKidId, state.selectedDate);
+            rec.checks = {};
+            persistState();
+            renderAll();
+            showToast("已清空當日勾選", "🧹");
+          });
+        });
+
+        document.getElementById("btnReplayConfetti").addEventListener("click", function () {
+          playChime(true);
+          fireConfetti();
+        });
+
+        // 浮動計時條控制
+        document.getElementById("ftToggleBtn").addEventListener("click", toggleTimerRun);
+        document.getElementById("ftRest10Btn").addEventListener("click", function () {
+          startQuickTimerFromTask(10, "☕ 平板中間休息（10分鐘）");
+        });
+        document.getElementById("ftCloseBtn").addEventListener("click", function () {
+          clearInterval(timerHandle);
+          timerActive = false;
+          document.getElementById("floatingTimerBar").classList.add("hidden");
+          syncTimerDisplay();
+        });
+
+        // 本週總表
+        document.getElementById("prevWeekBtn").addEventListener("click", function () {
+          var d = parseDateStr(state.selectedDate);
+          d.setDate(d.getDate() - 7);
+          if (d.getFullYear() === 2026) {
+            state.selectedDate = formatDateStr(d);
+            renderAll();
+          }
+        });
+
+        document.getElementById("nextWeekBtn").addEventListener("click", function () {
+          var d = parseDateStr(state.selectedDate);
+          d.setDate(d.getDate() + 7);
+          if (d.getFullYear() === 2026) {
+            state.selectedDate = formatDateStr(d);
+            renderAll();
+          }
+        });
+
+        document.getElementById("printWeeklyBtn").addEventListener("click", function () {
+          window.print();
+        });
+
+        // 月曆
+        document.getElementById("calMonthSelect").addEventListener("change", function (e) {
+          state.calendarMonth = Number(e.target.value);
+          renderAll();
+        });
+
+        document.getElementById("calPrevMonthBtn").addEventListener("click", function () {
+          if (state.calendarMonth > 0) {
+            state.calendarMonth--;
+            renderAll();
+          }
+        });
+
+        document.getElementById("calNextMonthBtn").addEventListener("click", function () {
+          if (state.calendarMonth < 11) {
+            state.calendarMonth++;
+            renderAll();
+          }
+        });
+
+        // 計時器分頁控制
+        document.querySelectorAll(".timer-preset").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            clearInterval(timerHandle);
+            timerActive = false;
+            timerBaseSec = Number(btn.getAttribute("data-mins")) * 60;
+            timerLeftSec = timerBaseSec;
+            timerCurrentTitle = btn.getAttribute("data-title");
+            document.getElementById("mainTimerLabel").textContent = timerCurrentTitle;
+            syncTimerDisplay();
+          });
+        });
+
+        document.getElementById("mainTimerToggleBtn").addEventListener("click", toggleTimerRun);
+        document.getElementById("mainTimerResetBtn").addEventListener("click", function () {
+          clearInterval(timerHandle);
+          timerActive = false;
+          timerLeftSec = timerBaseSec;
+          syncTimerDisplay();
+        });
+
+        document.getElementById("settingsVacationToggle").addEventListener("change", function (e) {
+          state.vacationAsHoliday = e.target.checked;
+          persistState();
+          renderAll();
+          showToast(state.vacationAsHoliday ? "寒暑假平日已套用假日行程" : "寒暑假平日已恢復上學行程", "🏖️");
+        });
+
+        document.getElementById("addKidBtn").addEventListener("click", function () {
+          var newId = "kid_" + Date.now();
+          var num = state.kids.length + 1;
+          state.kids.push({ id: newId, name: "小朋友 " + num });
+          state.records[newId] = {};
+          state.activeKidId = newId;
+          persistState();
+          renderAll();
+          showToast("已新增「小朋友 " + num + "」", "👦");
+        });
+
+        // 獨立 HTML 存檔與 JSON 備份
+        document.getElementById("quickSaveHtmlBtn").addEventListener("click", exportSelfContainedHtmlFile);
+        document.getElementById("btnExportSelfHtml").addEventListener("click", exportSelfContainedHtmlFile);
+
+        document.getElementById("btnExportJson").addEventListener("click", function () {
+          var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "2026小朋友行動勾選備份_" + state.selectedDate + ".json";
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast("已匯出備份檔案", "💾");
+        });
+
+        document.getElementById("importJsonInput").addEventListener("change", function (e) {
+          var file = e.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            try {
+              var data = JSON.parse(ev.target.result);
+              if (data && data.records) {
+                if (Array.isArray(data.kids)) state.kids = data.kids;
+                state.records = data.records;
+                state.vacationAsHoliday = Boolean(data.vacationAsHoliday);
+                persistState();
+                renderAll();
+                showToast("備份匯入成功！", "✅");
+              }
+            } catch (err) {
+              showToast("備份檔格式錯誤", "⚠️");
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = "";
+        });
+
+        // iPad 使用指南彈窗
+        var installModal = document.getElementById("installGuideModal");
+        document.getElementById("openInstallGuideBtn").addEventListener("click", function () {
+          installModal.classList.remove("hidden");
+        });
+        document.getElementById("closeInstallGuideBtn").addEventListener("click", function () {
+          installModal.classList.add("hidden");
+        });
+        document.getElementById("confirmInstallGuideBtn").addEventListener("click", function () {
+          installModal.classList.add("hidden");
+        });
+
+        document.getElementById("confirmCancelBtn").addEventListener("click", function () {
+          document.getElementById("customConfirmModal").classList.add("hidden");
+        });
+        document.getElementById("confirmOkBtn").addEventListener("click", function () {
+          document.getElementById("customConfirmModal").classList.add("hidden");
+          if (typeof confirmCallback === "function") confirmCallback();
+        });
+      }
+
+      // 初始化
+      loadAllStateSources();
+      updateStorageModeBanner();
+      bindEvents();
+      syncTimerDisplay();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
